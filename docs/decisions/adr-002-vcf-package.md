@@ -19,12 +19,7 @@ CyVCF2 | [github](https://github.com/brentp/cyvcf2) | [documentation](https://br
 pysam  | [github](https://github.com/pysam-developers/pysam) | [readthedocs](https://pysam.readthedocs.io/en/latest/)
 vcfpy  | [github](https://github.com/bihealth/vcfpy) | [readthedocs](https://vcfpy.readthedocs.io/)
 
-The packages were further tested for performance and usability, the numeric issue came up after the `pysam` package 
-returned after reading in the test vcf slightly different values than what the input vcf file contained. The difference is caused
-by binary representation of floating points in `pysam` while `CyVCF2` and `vcfpy` use decimal representation meaning that the two
-packages read and store exactly the value that is written in the input vcf. There is a concern that using any threshold value
-to filter variants may by accident cause values above/below the threshold to pass even though they should not. We have no way to
-correct this behaviour so at the moment, the two other packages are favoured.
+The packages were further tested for performance and usability. When the packages are naively used in python, there is the following numeric issue related to allelic frequency: `pysam` package returns `float32` representation of the input float (rounded to 4 decimals with kept trailing zeros, that is stored in the input vcf file) while `CyVCF2` and `vcfpy` return the same value as was read from the input vcf file. Thus we favoured the latter two packages.
 
 ### Testing performance in BRCA1 region
 
