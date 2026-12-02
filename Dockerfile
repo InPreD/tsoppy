@@ -12,7 +12,7 @@ RUN apt-get update \
 # Change to app dir and add mark as safe for git
 WORKDIR /usr/src/app
 RUN git clone https://github.com/InPreD/tsoppy.git . \
-    && git checkout v$VERSION
+    && git checkout $VERSION
 
 # Install build dependencies and build the package as a wheel
 RUN pip install --no-cache-dir --upgrade pip==26.2.1 \
