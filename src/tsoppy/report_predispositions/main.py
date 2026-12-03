@@ -14,6 +14,7 @@ import polars.selectors as cs
 import sys
 
 from tsoppy.general.classes import (
+    CombinedVariantOutputTsv,
     SmallVariantGenomeVcf,
     WorkflowOutput
 )
@@ -460,8 +461,6 @@ def print_output_file(
     with open(output_file, mode="w", encoding="utf-8") as output:
         output.write(rendered_content)
 
-    # TODO: if predisposition_variants_str is empty, write out an info about that into the output something like no variants found.
-
     return
 
 
@@ -500,14 +499,16 @@ def generate_report(
         )
     )
 
-    # TODO: use functionality from the other module
-    # "Cummulative length of all coding regions targeted in the TSO500 experiment (in millions of bases)."
+    # TODO: choose which DNA sample to use to determine this value
     logger.debug(
         "Retrieve \"Coding Region Size in Megabases\" from the CombinedVariant Output file.")
-    coding_region_size_in_megabases = 1.11
+    combined_variant_output = CombinedVariantOutputTsv(
+        config_yaml, inpred_nomenclature, root_path_tumor_RNA, sample_id_tumor_DNA)
+    coding_region_size_in_megabases = combined_variant_output.sections[
+        "TMB"]["Coding Region Size in Megabases"][0]
 
     # TODO: retrieve info about used tumor RNA input(s)
-    logger.debug("Find small variant calls file paths.")
+    logger.debug("Find paths of small variant calls.")
     small_variant_calls_tumor_DNA = get_small_variant_calls_file_path(
         sample_id_tumor_DNA, config_yaml, inpred_nomenclature, root_path_tumor_DNA)
     small_variant_calls_normal_DNA = get_small_variant_calls_file_path(
