@@ -51,7 +51,8 @@ def _parse_run_id_file(value: str) -> list[str]:
     path = Path(value)
 
     if not path.is_file():
-        raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
+        raise typer.BadParameter(
+            f"File '{value}' does not exist or is not a file.")
 
     return [
         run_id
@@ -66,11 +67,13 @@ def main(
     ctx: typer.Context,
     config: Annotated[
         Path | None,
-        typer.Option("--config", help="Path to tsoppy config file.", exists=True),
+        typer.Option(
+            "--config", help="Path to tsoppy config file.", exists=True),
     ] = None,
     nomenclature: Annotated[
         Path | None,
-        typer.Option("--nomenclature", help="Path to inpred nomenclature file."),
+        typer.Option("--nomenclature",
+                     help="Path to inpred nomenclature file."),
     ] = None,
 ):
     """
@@ -310,7 +313,8 @@ def metric_plots(
             f"{plot_joint_qc.height} joint QC rows for {plot_workflow.value} plotting."
         )
 
-        output_pdf = plot_output or Path(f"{plot_workflow.value}_metric_plots.pdf")
+        output_pdf = plot_output or Path(
+            f"{plot_workflow.value}_metric_plots.pdf")
 
         Generate_qc_plots(
             metrics_table=plot_frame,
@@ -323,7 +327,8 @@ def metric_plots(
 @app.command()
 def add_variant_summary(
     config_yaml: Annotated[
-        Path, typer.Option("--config-yaml", "-c", help="Path to the config file.")
+        Path, typer.Option("--config-yaml", "-c",
+                           help="Path to the config file.")
     ],
     inpred_nomenclature: Annotated[
         Path,
@@ -340,14 +345,14 @@ def add_variant_summary(
         ),
     ],
     output_file: Annotated[
-        Path, typer.Option("--output-file", "-o", help="Path to the output file.")
+        Path, typer.Option("--output-file", "-o",
+                           help="Path to the output file.")
     ],
 ):
     """Parse *_CombinedVariantOutput.tsv files into a variant summary table."""
     Summarise_variant_output(
         config_yaml, inpred_nomenclature, results_directory, output_file
     )
-
 
 
 @app.command()
@@ -371,35 +376,28 @@ def report_predispositions(
             help="File containing info about genes in which variants increase a person's risk of developing certain cancers."
         ),
     ],
-    sample_id_tumor_DNA: Annotated[str | None, typer.Option(
-        help="ID of the input tumor DNA sample.")] = None,
-    sample_id_normal_DNA: Annotated[str | None, typer.Option(
-        help="ID of the input normal DNA sample.")] = None,
-    sample_id_tumor_RNA: Annotated[str | None, typer.Option(
-        help="ID of the input tumor RNA sample.")] = None,
-    root_path_tumor_DNA: Annotated[
-        Path | None,
+    sample_id_DNA: Annotated[str, typer.Option(
+        help="ID of the input DNA sample.")],
+    root_path_DNA: Annotated[
+        Path,
         typer.Option(
             exists=True,
-            help="Root path to the folder containing TSO500 analysis of the sequencing run which contains the input tumor DNA sample."
+            help="Root path to the folder containing TSO500 analysis of the sequencing run which contains the input DNA sample."
         ),
-    ] = None,
-    root_path_normal_DNA: Annotated[
-        Path | None,
-        typer.Option(
-            help="Root path to the folder containing TSO500 analysis of the sequencing run which contains the input normal DNA sample."
-        ),
-    ] = None,
-    root_path_tumor_RNA: Annotated[
-        Path | None,
-        typer.Option(
-            help="Root path to the folder containing TSO500 analysis of the sequencing run which contains the input tumor RNA sample."
-        ),
-    ] = None,
+    ],
     tumor_purity: Annotated[
         float | None,
         typer.Option(
             help="Proportion of cancerous cells in the analysed sample, the value has to be in the range between 0 and 1, where 1 represents 100%."
+        ),
+    ] = None,
+
+    sample_id_tumor_RNA: Annotated[str | None, typer.Option(
+        help="ID of the input tumor RNA sample.")] = None,
+    root_path_tumor_RNA: Annotated[
+        Path | None,
+        typer.Option(
+            help="Root path to the folder containing TSO500 analysis of the sequencing run which contains the input tumor RNA sample."
         ),
     ] = None,
     cancer_susceptibility_genes_column_list: Annotated[

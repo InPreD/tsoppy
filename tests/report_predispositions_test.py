@@ -114,6 +114,13 @@ def test_validate_uniqueness(inputs, exception, want):
             pytest.raises(ValueError),
             None
         ),
+        (
+            (
+                None,
+            ),
+            nullcontext(),
+            None
+        ),
     ],
 )
 def test_validate_tumor_purity_range(inputs, exception, want):

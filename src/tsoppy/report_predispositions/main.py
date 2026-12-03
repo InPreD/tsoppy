@@ -44,19 +44,21 @@ def validate_uniqueness(df: pl.DataFrame, column: str):
 
 def validate_tumor_purity_range(tumor_purity: float):
     """
-    Test that tumor purity value is between 0 and 1.
+    Test that tumor purity value (if provided) is between 0 and 1.
     """
 
     logger.debug(
-        f"Test that tumor purity value {tumor_purity} is between 0 and 1.")
+        f"Test that tumor purity value (if provided) is between 0 and 1.")
 
-    if not 0 <= tumor_purity <= 1:
-        # this captures the full traceback automatically
-        logger.exception(
-            f"Data Integrity Validation Failed. Tumor purity value {tumor_purity} is out of range.")
-        raise ValueError()
-    else:
+    if tumor_purity is None:
         return
+    else:
+        if not 0 <= tumor_purity <= 1:
+            logger.exception(
+                f"Data Integrity Validation Failed. Tumor purity value {tumor_purity} is out of range.")
+            raise ValueError()
+        else:
+            return
 
 
 def check_gene_name_column_presence_in_column_list(gene_name_column: str, column_list: list[str]):
@@ -163,23 +165,71 @@ def load_data_from_cancer_susceptibility_genes_file(
     return (cancer_susceptibility_genes_dict, source)
 
 
-def get_small_variant_calls_file_path(
-    sample_id: str | None,
+def get_sample_type(
     config_yaml: str | Path,
     inpred_nomenclature: str | Path,
-    root_path: str | Path | None
+    root_path: str | Path,
+    sample_id: str
+) -> str:
+    """
+    Retrieve sample type of the provided sample_id.
+    """
+
+    workflow_output = WorkflowOutput(
+        config_yaml, inpred_nomenclature, root_path)
+
+    return workflow_output.sample_meta(sample_id)["sample_type"]
+
+
+def get_coding_region_size(
+    config_yaml: str | Path,
+    inpred_nomenclature: str | Path,
+    root_path: str | Path,
+    pair_id: str
+) -> float:
+    """
+    Retrieve \"Coding Region Size in Megabases\" from the CombinedVariant Output file.
+    """
+
+    combined_variant_output = CombinedVariantOutputTsv(
+        config_yaml, inpred_nomenclature, root_path, pair_id)
+
+    return combined_variant_output.sections[
+        "TMB"]["Coding Region Size in Megabases"][0]
+
+
+def determine_pair_id(
+    config_yaml: str | Path,
+    inpred_nomenclature: str | Path,
+    root_path: str | Path,
+    sample_id: str
+) -> str:
+    """
+    Determine pair_id associated with the provided sample_id.
+    """
+
+    workflow_output = WorkflowOutput(
+        config_yaml, inpred_nomenclature, root_path)
+
+    for index, sample in enumerate(workflow_output.sample_list):
+        if sample == sample_id:
+            return workflow_output.pair_id_list[index]
+
+
+def get_small_variant_calls_file_path(
+    config_yaml: str | Path,
+    inpred_nomenclature: str | Path,
+    root_path: str | Path,
+    sample_id: str,
 ) -> Path:
     """
     Return Path to the small variant calls file path.
     """
 
-    if sample_id is None or root_path is None:
-        return None
-    else:
-        small_variants = SmallVariantGenomeVcf(
-            config_yaml, inpred_nomenclature, root_path, sample_id)
+    small_variants = SmallVariantGenomeVcf(
+        config_yaml, inpred_nomenclature, root_path, sample_id)
 
-        return small_variants.path
+    return small_variants.path
 
 
 def get_workflow_id_string(
@@ -467,15 +517,13 @@ def print_output_file(
 def generate_report(
     output_file: Path,
     tsoppy_version: str,
-    sample_id_tumor_DNA: str | None,
-    sample_id_normal_DNA: str | None,
-    sample_id_tumor_RNA: str | None,
     config_yaml: Path,
     inpred_nomenclature: Path,
-    root_path_tumor_DNA: Path | None,
-    root_path_normal_DNA: Path | None,
+    sample_id_DNA: str,
+    root_path_DNA: Path,
+    tumor_purity: float | None,
+    sample_id_tumor_RNA: str | None,
     root_path_tumor_RNA: Path | None,
-    tumor_purity: float,
     cancer_susceptibility_genes: Path,
     csg_column_list: list[str],
     gene_name_column: str,
@@ -486,7 +534,7 @@ def generate_report(
     """
 
     logger.info(
-        "Report small variants presents in the cancer susceptibility genes.")
+        "Report small variants present in the cancer susceptibility genes.")
 
     logger.debug("Validate tumor purity range.")
     validate_tumor_purity_range(tumor_purity)
@@ -499,63 +547,51 @@ def generate_report(
         )
     )
 
-    # TODO: choose which DNA sample to use to determine this value
-    logger.debug(
-        "Retrieve \"Coding Region Size in Megabases\" from the CombinedVariant Output file.")
-    combined_variant_output = CombinedVariantOutputTsv(
-        config_yaml, inpred_nomenclature, root_path_tumor_RNA, sample_id_tumor_DNA)
-    coding_region_size_in_megabases = combined_variant_output.sections[
-        "TMB"]["Coding Region Size in Megabases"][0]
+    # TODO: test
+    sample_type_DNA = get_sample_type(
+        config_yaml, inpred_nomenclature, root_path_DNA, sample_id_DNA)
 
-    # TODO: retrieve info about used tumor RNA input(s)
-    logger.debug("Find paths of small variant calls.")
-    small_variant_calls_tumor_DNA = get_small_variant_calls_file_path(
-        sample_id_tumor_DNA, config_yaml, inpred_nomenclature, root_path_tumor_DNA)
-    small_variant_calls_normal_DNA = get_small_variant_calls_file_path(
-        sample_id_normal_DNA, config_yaml, inpred_nomenclature, root_path_normal_DNA)
+    # TODO: test
+    pair_id_DNA = determine_pair_id(
+        config_yaml, inpred_nomenclature, root_path_DNA, sample_id_DNA)
 
-    logger.debug("Retrieve workflow id string.")
+    logger.debug("Get coding region size in megabases for sample_id_DNA.")
+    coding_region_size_in_megabases = get_coding_region_size(
+        config_yaml, inpred_nomenclature, root_path_DNA, pair_id_DNA)
+
+    logger.debug("Find small variant calls path.")
+    small_variant_calls_DNA = get_small_variant_calls_file_path(
+        config_yaml, inpred_nomenclature, root_path_DNA, sample_id_DNA)
+
+    logger.debug("Retrieve workflow id string for the DNA sample.")
     workflow_id = get_workflow_id_string(
-        config_yaml, inpred_nomenclature, root_path_tumor_DNA)
+        config_yaml, inpred_nomenclature, root_path_DNA)
 
     logger.debug(
-        f"Find predisposition_variants in SmallVariantGenomeVcf object of given tumor DNA and normal DNA samples ({sample_id_tumor_DNA}, {sample_id_normal_DNA})."
+        f"Find predisposition_variants in SmallVariantGenomeVcf object of sample_id_DNA ({sample_id_DNA})."
     )
-    predisposition_variants_tumor_DNA = lookup_predisposition_variants(
-        cancer_susceptibility_genes_dict, sample_id_tumor_DNA, config_yaml, inpred_nomenclature, root_path_tumor_DNA
-    )
-    predisposition_variants_normal_DNA = lookup_predisposition_variants(
-        cancer_susceptibility_genes_dict, sample_id_normal_DNA, config_yaml, inpred_nomenclature, root_path_normal_DNA
+    predisposition_variants = lookup_predisposition_variants(
+        cancer_susceptibility_genes_dict, sample_id_DNA, config_yaml, inpred_nomenclature, root_path_DNA
     )
 
-    logger.debug(
-        f"Merge together predisposition variant dataframes."
-    )
-    predisposition_variants =  # TODO: merge all the information into one dataframe
     # TODO: add tumor RNA info into the predisposition_variants
 
     logger.debug(
         f"Print the predispositions into the {output_file} output file."
     )
-    # todo check if sample_id_tumor_DNA or sample_id_normal_DNA should be the first parameter
 
-    sample_id = ""
-    if sample_id_normal_DNA is not None:
-        sample_id = sample_id_normal_DNA
-    elif sample_id_tumor_DNA is not None:
-        sample_id = sample_id_tumor_DNA
-
+    # TODO: check, test
     print_output_file(
-        sample_id,
+        sample_id_DNA,
         tsoppy_version,
         workflow_id,
         source,
         cancer_susceptibility_genes,
-        small_variant_calls_tumor_DNA,
-        small_variant_calls_normal_DNA,
-        sample_id_tumor_RNA,
-        coding_region_size_in_megabases,
+        small_variant_calls_DNA,
+        sample_type_DNA,
         tumor_purity,
+        coding_region_size_in_megabases,
+        sample_id_tumor_RNA,
         cancer_susceptibility_genes_dict,
         gene_name_column,
         predisposition_variants,
