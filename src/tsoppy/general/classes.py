@@ -54,10 +54,18 @@ class WorkflowConfig(msgspec.Struct):
         if not isinstance(other, WorkflowConfig):
             return False
         attr_to_compare = [
+            "all_fusions_csv",
+            "cnv_vcf_gz",
+            "copy_number_variants_vcf",
+            "fold_change_tsv",
             "metrics_output_tsv",
+            "normalized_bin_count_tsv",
+            "rna_splice_variant_calling_tsv",
             "samplesheet",
             "small_variant_genome_vcf",
+            "target_counts_gz",
             "tmb_trace_tsv",
+            "tn_tsv_gz",
             "variants_annotated_json",
             "combined_variant_output_tsv",
         ]
