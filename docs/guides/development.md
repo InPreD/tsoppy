@@ -206,3 +206,69 @@ $ tsoppy --help # help text for main command
 $ tsoppy version # return version string
 $ tsoppy <subcommand> --help # help text for sub command
 ```
+
+## Error handling and logging
+
+Each module creates a logger below the import section like so: `logger = logging.getLogger(__name__)`.
+
+Use `logger.<level>(...)` to record different events. Avoid using the `logging.<level>(...)` which would not record which module produced the message. Also avoid using `print()` to display errors.
+
+Detailed information on the logging module can be found in the [logging module documentation page](https://docs.python.org/3/library/logging.html).
+
+### Choose the appropriate level
+
+For each event choose between the following levels:
+- `logger.debug`: Detailed information used to diagnose a problem. Mainly used during development phase or to diagnose a problem in a specific run.
+- `logger.info`: Confirm that steps are completed or that modules are running as expected. Useful to use when you want to confirm that a step has successfully ended.
+- `logger.warning`: Indicate that some unexpected event happened but the module is still running as expected.
+- `logger.error`: Indicate that the current operation could not be completed due to a more serious problem (e.g.: missing input file).
+- `logger.critical`: Indicate that the program itself cannot continue (might not be useful to use in this code base).
+
+### Message content
+
+Try to be precise and name the error, sample ID, file path e.g.:
+
+```python
+logger.error(
+    f"Combined variant output TSV missing for {self.pair_id}: "
+    f"File {self.path} does not exist."
+)
+```
+
+When possible, state both the value and the expectation:
+
+```python
+logger.error(
+    f"Expected one data section in samplesheet {samplesheet_path} - got {len(data_sections)}."
+)
+```
+Always include an f-string variable when available.
+
+### Raise and catch error
+
+Choose the exception that describes the problem. Some possible exceptions:
+
+- `FileNotFoundError`: an expected input file is absent, may be recoverable by skipping the item
+- `ValueError`: a value of the expected type exists but the content is not acceptable.
+- `KeyError`: the structure of a file is wrong (missing section or column)
+
+Errors can be raised the following way:
+
+```python
+if not self.path.is_file():
+    logger.error(
+        f"Small variant genome VCF missing: File {self.path} does not exist."
+    )
+    raise FileNotFoundError
+```
+
+It is possible to catch an exception so the script does not fail. For example, if a CombinedVariantOutputTsv file is missing for a pair ID in the list the script needs to continue for other pair IDs:
+
+```python
+for pair_id in workflow_output.pair_id_list:
+    try:
+        cvo_files.append(CombinedVariantOutputTsv.create(workflow_output, pair_id))
+    except FileNotFoundError:
+        continue
+```
+
