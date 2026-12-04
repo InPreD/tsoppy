@@ -1,5 +1,6 @@
-name: Python type checking
-on: workflow_dispatch
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   test:
