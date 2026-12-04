@@ -6,8 +6,10 @@ on:
 
 jobs:
   test:
-    if: contains(github.event.head_commit.message, '[ty]')
     name: Run type checking
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, 'trigger-ty')
     runs-on: ubuntu-latest
     steps:
       -
