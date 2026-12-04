@@ -1,25 +1,15 @@
 """
+Unit tests for the metric-plots run ID parsers in tsoppy.cli.
 
-def _parse_run_ids(value: str) -> list[str]:
-    "Split a comma-separated run ID string into stripped, non-empty IDs."
-    return [run_id.strip() for run_id in value.split(",") if run_id.strip()]
+- _parse_run_ids: splits a comma- or whitespace-separated string into
+  unique run IDs (order kept) and raises typer.BadParameter if any ID
+  is not an Illumina run ID:
+  YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>
+- _parse_run_id_file: reads run IDs from a file, one or more per line,
+  and raises typer.BadParameter if the path is not an existing file.
 
-
-def _parse_run_id_file(value: str) -> list[str]:
-    "Read run IDs from a file, one or more comma-separated IDs per line."
-    path = Path(value)
-
-    if not path.is_file():
-        raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
-
-    return [
-        run_id
-        for line in path.read_text().splitlines()
-        if line.strip()
-        for run_id in _parse_run_ids(line)
-    ]
-
-Unit tests for these two functions
+Run with:
+    pytest tests/metric_plots_cliparsers_test.py
 """
 
 from os import path
