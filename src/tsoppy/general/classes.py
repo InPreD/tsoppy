@@ -18,18 +18,34 @@ class WorkflowConfig(msgspec.Struct):
     """Config class for workflow output file path format strings.
 
     Attributes:
+        all_fusions_csv: Paths to all fusions csv (dict[str, str])
+        cnv_vcf_gz: Paths to cnv vcf gz (dict[str, str])
+        copy_number_variants_vcf: Paths to copy number variants vcf (dict[str, str])
+        fold_change_tsv: Paths to fold change tsv (dict[str, str])
         metrics_output_tsv: Paths to metrics output tsv (dict[str, str])
+        normalized_bin_count_tsv: Paths to normalized bin count tsv (dict[str, str])
+        rna_splice_variant_calling_tsv: Paths to RNA splice variant calling tsv (dict[str, str])
         samplesheet: Paths to samplesheet (dict[str, str])
         small_variant_genome_vcf: Paths to small variant genome vcf (dict[str, str])
+        target_counts_gz: Paths to target counts gz (dict[str, str])
         tmb_trace_tsv: Paths to tmb trace tsv (dict[str, str])
+        tn_tsv_gz: Paths to tv tsv gz (dict[str, str])
         variants_annotated_json: Paths to variants annotated json (dict[str, str])
         combined_variant_output_tsv: Paths to combined variant output tsv (dict[str, str])
     """
 
+    all_fusions_csv: dict[str, str]
+    cnv_vcf_gz: dict[str, str]
+    copy_number_variants_vcf: dict[str, str]
+    fold_change_tsv: dict[str, str]
     metrics_output_tsv: dict[str, str]
+    normalized_bin_count_tsv: dict[str, str]
+    rna_splice_variant_calling_tsv: dict[str, str]
     samplesheet: dict[str, str]
     small_variant_genome_vcf: dict[str, str]
+    target_counts_gz: dict[str, str]
     tmb_trace_tsv: dict[str, str]
+    tn_tsv_gz: dict[str, str]
     variants_annotated_json: dict[str, str]
     combined_variant_output_tsv: dict[str, str]
 
@@ -38,10 +54,18 @@ class WorkflowConfig(msgspec.Struct):
         if not isinstance(other, WorkflowConfig):
             return False
         attr_to_compare = [
+            "all_fusions_csv",
+            "cnv_vcf_gz",
+            "copy_number_variants_vcf",
+            "fold_change_tsv",
             "metrics_output_tsv",
+            "normalized_bin_count_tsv",
+            "rna_splice_variant_calling_tsv",
             "samplesheet",
             "small_variant_genome_vcf",
+            "target_counts_gz",
             "tmb_trace_tsv",
+            "tn_tsv_gz",
             "variants_annotated_json",
             "combined_variant_output_tsv",
         ]
