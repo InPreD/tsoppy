@@ -20,7 +20,7 @@ class WorkflowConfig(msgspec.Struct):
     Attributes:
         all_fusions_csv: Paths to all fusions csv (dict[str, str])
         cnv_vcf_gz: Paths to cnv vcf gz (dict[str, str])
-        copy_number_variants_vcf: Paths to copye number variants vcf (dict[str, str])
+        copy_number_variants_vcf: Paths to copy number variants vcf (dict[str, str])
         fold_change_tsv: Paths to fold change tsv (dict[str, str])
         metrics_output_tsv: Paths to metrics output tsv (dict[str, str])
         normalized_bin_count_tsv: Paths to normalized bin count tsv (dict[str, str])
