@@ -144,8 +144,5 @@ def test_parse_run_ids_invalid(inputs):
     ],
 )
 def test_parse_run_id_file(inputs, exception, want):
-    if exception:
-        with raises(exception):
-            _parse_run_id_file(inputs)
-    else:
+    with raises(exception):
         assert _parse_run_id_file(inputs) == want
