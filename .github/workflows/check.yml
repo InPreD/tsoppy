@@ -1,6 +1,10 @@
 name: Python type checking
 
-on: workflow_dispatch
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
 
 jobs:
   test:
@@ -22,5 +26,5 @@ jobs:
         name: Install dependencies
         run: pip install ".[check]"
       -
-        name: Run ruff type checking
+        name: Run ty type checking
         run: ty check .
