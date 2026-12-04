@@ -50,10 +50,8 @@ def _parse_run_ids(value: str) -> list[str]:
     ids = [run_id for run_id in re.split(r"[,\s]+", value) if run_id]
     invalid = [run_id for run_id in ids if not RUN_ID_PATTERN.fullmatch(run_id)]
     if invalid:
-        raise typer.BadParameter(
-            f"Invalid Illumina run ID(s): {', '.join(invalid)}. Expected "
-            "YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>."
-        )
+        logger.error(f"Invalid Illumina run ID(s): {', '.join(invalid)}.")
+        raise typer.BadParameter("Bad run ID.")
     return list(dict.fromkeys(ids))
 
 
