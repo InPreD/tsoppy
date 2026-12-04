@@ -93,14 +93,14 @@ from tsoppy.cli import _parse_run_id_file, _parse_run_ids
             None,
             ["240101_A00123_0001_AHXXXXDSXX", "240101_A00123_0002_AHXXXXDSXX"],
         ),
-        # if there is no commas in the run ID
-        (
-            "240101_A00123_0001_AHXXXXDSXX 240101_A00123_0002_AHXXXXDSXX",
-            None,
-            ["240101_A00123_0001_AHXXXXDSXX", "240101_A00123_0002_AHXXXXDSXX"],
-        ),
         # Invalid cases
         ("run1", typer.BadParameter, []),
+        # whitespace-separated run IDs are not accepted
+        (
+            "240101_A00123_0001_AHXXXXDSXX 240101_A00123_0002_AHXXXXDSXX",
+            typer.BadParameter,
+            [],
+        ),
         # missing run number
         ("240101_A00123_AHXXXXDSXX", typer.BadParameter, []),
         # bad date
@@ -127,7 +127,6 @@ def test_parse_run_ids(inputs, exception, want):
             "tests/test_data/metric_plots_main/metricplots/valid_run_ids.txt",
             None,
             [
-                "240101_A00123_0001_AHXXXXDSXX",
                 "240101_A00123_0002_AHXXXXDSXX",
                 "240101_A00123_0003_AHXXXXDSXX",
                 "240101_A00123_0005_AHXXXXDSXX",

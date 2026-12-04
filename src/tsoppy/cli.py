@@ -46,8 +46,8 @@ RUN_ID_PATTERN = re.compile(r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+")
 
 
 def _parse_run_ids(value: str) -> list[str]:
-    """Split a comma- or whitespace-separated run ID string into unique IDs."""
-    ids = [run_id for run_id in re.split(r"[,\s]+", value) if run_id]
+    """Split a comma-separated run ID string into unique IDs."""
+    ids = [run_id.strip() for run_id in value.split(",") if run_id.strip()]
     invalid = [run_id for run_id in ids if not RUN_ID_PATTERN.fullmatch(run_id)]
     if invalid:
         logger.error(f"Invalid Illumina run ID(s): {', '.join(invalid)}.")
