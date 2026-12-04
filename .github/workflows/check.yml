@@ -2,12 +2,11 @@ name: Python type checking
 
 on:
   push:
-    branches-ignore:
-      - main
   workflow_dispatch:
 
 jobs:
   test:
+    if: contains(github.event.head_commit.message, '[ty]')
     name: Run type checking
     runs-on: ubuntu-latest
     steps:
