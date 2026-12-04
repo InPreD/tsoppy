@@ -2,6 +2,7 @@
 
 import importlib.metadata
 import logging
+import re
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -40,9 +41,18 @@ class CommonOptions:
     config: Path
 
 
+# YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>
+RUN_ID_PATTERN = re.compile(r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+")
+
+
 def _parse_run_ids(value: str) -> list[str]:
-    """Split a comma-separated run ID string into stripped, non-empty IDs."""
-    return [run_id.strip() for run_id in value.split(",") if run_id.strip()]
+    """Split a comma-separated run ID string into unique IDs."""
+    ids = [run_id.strip() for run_id in value.split(",") if run_id.strip()]
+    invalid = [run_id for run_id in ids if not RUN_ID_PATTERN.fullmatch(run_id)]
+    if invalid:
+        logger.error(f"Invalid Illumina run ID(s): {', '.join(invalid)}.")
+        raise typer.BadParameter("Bad run ID.")
+    return list(dict.fromkeys(ids))
 
 
 def _parse_run_id_file(value: str) -> list[str]:
@@ -51,13 +61,14 @@ def _parse_run_id_file(value: str) -> list[str]:
 
     if not path.is_file():
         raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
-
-    return [
+    ids = [
         run_id
         for line in path.read_text().splitlines()
         if line.strip()
         for run_id in _parse_run_ids(line)
     ]
+
+    return list(dict.fromkeys(ids))
 
 
 @app.callback()
