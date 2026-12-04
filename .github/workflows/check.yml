@@ -21,9 +21,6 @@ jobs:
         with:
           python-version: 3.15.2
       -
-        name: Install libbz2-dev
-        run: sudo apt-get install -y libbz2-dev
-      -
         name: Install dependencies
         run: pip install ".[check]"
       -
