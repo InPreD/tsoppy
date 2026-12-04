@@ -2,6 +2,7 @@
 
 import importlib.metadata
 import logging
+import re
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -40,9 +41,22 @@ class CommonOptions:
     config: Path
 
 
+# YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>
+RUN_ID_PATTERN = re.compile(
+    r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+"
+)
+
+
 def _parse_run_ids(value: str) -> list[str]:
-    """Split a comma-separated run ID string into stripped, non-empty IDs."""
-    return [run_id.strip() for run_id in value.split(",") if run_id.strip()]
+    """Split a comma- or whitespace-separated run ID string into unique IDs."""
+    ids = [run_id for run_id in re.split(r"[,\s]+", value) if run_id]
+    invalid = [run_id for run_id in ids if not RUN_ID_PATTERN.fullmatch(run_id)]
+    if invalid:
+        raise typer.BadParameter(
+            f"Invalid Illumina run ID(s): {', '.join(invalid)}. Expected "
+            "YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>."
+        )
+    return list(dict.fromkeys(ids))
 
 
 def _parse_run_id_file(value: str) -> list[str]:
@@ -50,14 +64,16 @@ def _parse_run_id_file(value: str) -> list[str]:
     path = Path(value)
 
     if not path.is_file():
-        raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
-
-    return [
+        raise typer.BadParameter(
+            f"File '{value}' does not exist or is not a file.")
+    ids = [
         run_id
         for line in path.read_text().splitlines()
         if line.strip()
         for run_id in _parse_run_ids(line)
     ]
+
+    return list(dict.fromkeys(ids))
 
 
 @app.callback()
@@ -65,11 +81,13 @@ def main(
     ctx: typer.Context,
     config: Annotated[
         Path | None,
-        typer.Option("--config", help="Path to tsoppy config file.", exists=True),
+        typer.Option(
+            "--config", help="Path to tsoppy config file.", exists=True),
     ] = None,
     nomenclature: Annotated[
         Path | None,
-        typer.Option("--nomenclature", help="Path to inpred nomenclature file."),
+        typer.Option("--nomenclature",
+                     help="Path to inpred nomenclature file."),
     ] = None,
 ):
     """
@@ -296,7 +314,8 @@ def metric_plots(
             f"{plot_joint_qc.height} joint QC rows for {plot_workflow.value} plotting."
         )
 
-        output_pdf = plot_output or Path(f"{plot_workflow.value}_metric_plots.pdf")
+        output_pdf = plot_output or Path(
+            f"{plot_workflow.value}_metric_plots.pdf")
 
         Generate_qc_plots(
             metrics_table=plot_frame,
@@ -309,7 +328,8 @@ def metric_plots(
 @app.command()
 def add_variant_summary(
     config_yaml: Annotated[
-        Path, typer.Option("--config-yaml", "-c", help="Path to the config file.")
+        Path, typer.Option("--config-yaml", "-c",
+                           help="Path to the config file.")
     ],
     inpred_nomenclature: Annotated[
         Path,
@@ -326,7 +346,8 @@ def add_variant_summary(
         ),
     ],
     output_file: Annotated[
-        Path, typer.Option("--output-file", "-o", help="Path to the output file.")
+        Path, typer.Option("--output-file", "-o",
+                           help="Path to the output file.")
     ],
 ):
     """Parse *_CombinedVariantOutput.tsv files into a variant summary table."""
