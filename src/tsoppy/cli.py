@@ -42,9 +42,7 @@ class CommonOptions:
 
 
 # YYMMDD_<InstrumentNumber>_[RUO_]<RunNumber>_<FlowCellBarcode>
-RUN_ID_PATTERN = re.compile(
-    r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+"
-)
+RUN_ID_PATTERN = re.compile(r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+")
 
 
 def _parse_run_ids(value: str) -> list[str]:
@@ -64,8 +62,7 @@ def _parse_run_id_file(value: str) -> list[str]:
     path = Path(value)
 
     if not path.is_file():
-        raise typer.BadParameter(
-            f"File '{value}' does not exist or is not a file.")
+        raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
     ids = [
         run_id
         for line in path.read_text().splitlines()
@@ -81,13 +78,11 @@ def main(
     ctx: typer.Context,
     config: Annotated[
         Path | None,
-        typer.Option(
-            "--config", help="Path to tsoppy config file.", exists=True),
+        typer.Option("--config", help="Path to tsoppy config file.", exists=True),
     ] = None,
     nomenclature: Annotated[
         Path | None,
-        typer.Option("--nomenclature",
-                     help="Path to inpred nomenclature file."),
+        typer.Option("--nomenclature", help="Path to inpred nomenclature file."),
     ] = None,
 ):
     """
@@ -314,8 +309,7 @@ def metric_plots(
             f"{plot_joint_qc.height} joint QC rows for {plot_workflow.value} plotting."
         )
 
-        output_pdf = plot_output or Path(
-            f"{plot_workflow.value}_metric_plots.pdf")
+        output_pdf = plot_output or Path(f"{plot_workflow.value}_metric_plots.pdf")
 
         Generate_qc_plots(
             metrics_table=plot_frame,
@@ -328,8 +322,7 @@ def metric_plots(
 @app.command()
 def add_variant_summary(
     config_yaml: Annotated[
-        Path, typer.Option("--config-yaml", "-c",
-                           help="Path to the config file.")
+        Path, typer.Option("--config-yaml", "-c", help="Path to the config file.")
     ],
     inpred_nomenclature: Annotated[
         Path,
@@ -346,8 +339,7 @@ def add_variant_summary(
         ),
     ],
     output_file: Annotated[
-        Path, typer.Option("--output-file", "-o",
-                           help="Path to the output file.")
+        Path, typer.Option("--output-file", "-o", help="Path to the output file.")
     ],
 ):
     """Parse *_CombinedVariantOutput.tsv files into a variant summary table."""
