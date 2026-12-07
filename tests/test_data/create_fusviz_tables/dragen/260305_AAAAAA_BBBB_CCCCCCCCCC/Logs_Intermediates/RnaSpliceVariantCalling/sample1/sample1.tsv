@@ -1,0 +1,8 @@
+gene_start	gene_end	chromosome	start	end	strand	motif	annotated	split_unique_reads_ref	split_total_reads_ref	split_unique_reads_alt	split_total_reads_alt	max_spliced_alignment_overhang	score
+ETV5	ETV5	chr3	185769921	185771856	-	2	False	2417	9183	26	69	37	1
+FGFR3	FGFR3	chr4	1803714	1805418	+	1	False	1374	5132	40	166	37	1
+NTRK2	NTRK2	chr9	87425554	87482157	+	1	False	2893	13403	9	23	37	0.90000004
+NTRK3	NTRK3	chr15	88670458	88690565	-	2	False	4552	22849	5	13	38	0.5
+BRAF	BRAF	chr7	140550013	140569239	-	2	False	1055	3609	4	8	32	0.4
+RP11-178C3.1;RPS6KB1	RP11-178C3.1;RPS6KB1	chr17	58026238	58026609	+	1	False	0	0	1	2	31	0
+BCL2	BCL2	chr18	60790756	60790889	-	2	False	0	0	1	2	18	0

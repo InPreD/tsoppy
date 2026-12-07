@@ -1,0 +1,10 @@
+# Source = FusionProcessor 1.0.0.614,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+# FileDate = 20260412,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Caller,Gene A,Gene B,Gene A Breakpoint,Gene B Breakpoint,Score,Filter,Precise/Imprecise,Intragenic Call,Ref A Split,Ref A Pair,Ref B Split,Ref B Pair,Alt Split,Alt Pair,CandidateAlt,Contig,ContigAlign1,ContigAlign2,KeepFusion,Ref A Dedup,Ref B Dedup,Alt Split Dedup,Alt Pair Dedup,Fusion Directionality Known,Gene A Location,Gene B Location,Gene A Sense,Gene B Sense
+SpliceGirl,PRCC,NTRK1,chr1:156767134,chr1:156811872,1,Read-Through,N/A,N/A,0,N/A,N/A,N/A,23,N/A,N/A,N/A,N/A,N/A,False,0,N/A,10,N/A,True,IntactExon,IntactExon,True,True
+DRAGEN,KIAA1549,BRAF,chr7:138552721,chr7:140487384,1,PASS,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,True,3,4341,160,81,True,IntactExon,IntactExon,True,True
+DRAGEN,FLI1,KCNJ1,chr11:128682716,chr11:128711509,0.9997,FAIL;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,6,0,45,0,True,BrokenExon,Intron,True,True
+DRAGEN,RNU2-2P,RNU2-36P,chr11:62609091,chr9:89037853,0.0001,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;UNENRICHED_GENES;LOW_GENE_COVERAGE,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,0,0,1,0,False,IntactExon,IntactExon,True,False
+DRAGEN,RNU6-1,SNORD116-23,chr15:68132277,chr15:25336933,0.0001,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;UNENRICHED_GENES,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,0,0,1,0,True,IntactExon,IntactExon,True,True
+SpliceGirl,ADAM30,NOTCH2,chr1:120438798,chr1:120455485,0,N/A,N/A,N/A,0,N/A,N/A,N/A,0,N/A,N/A,N/A,N/A,N/A,False,0,N/A,0,N/A,True,BrokenExon,BrokenExon,True,True
+SpliceGirl,RP11-178C3.1;RPS6KB1,RP11-178C3.1;RPS6KB1,chr17:58025953,chr17:58026010,0,Read-Through,N/A,RP11-178C3.1;RPS6KB1,0,N/A,N/A,N/A,3,N/A,N/A,N/A,N/A,N/A,False,0,N/A,1,N/A,True,Intronic;BrokenExon,Intronic;BrokenExon,True,True

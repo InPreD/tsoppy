@@ -6,6 +6,7 @@ project_code:
     IPD: "InPreD OUS"
     IPH: "InPreD HUS"
     IPO: "InPreD St. Olav"
+    IPU: "InPreD UNN"
 patient_code:
   code: yyyy
 nucleic_acid_input_type_code:

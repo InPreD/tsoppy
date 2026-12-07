@@ -1,0 +1,11 @@
+# Source = FusionProcessor 1.0.0.614,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+# FileDate = 20260823,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Caller,Gene A,Gene B,Gene A Breakpoint,Gene B Breakpoint,Score,Filter,Precise/Imprecise,Intragenic Call,Ref A Split,Ref A Pair,Ref B Split,Ref B Pair,Alt Split,Alt Pair,CandidateAlt,Contig,ContigAlign1,ContigAlign2,KeepFusion,Ref A Dedup,Ref B Dedup,Alt Split Dedup,Alt Pair Dedup,Fusion Directionality Known,Gene A Location,Gene B Location,Gene A Sense,Gene B Sense
+DRAGEN,STRN,MET,chr2:37143221,chr7:116411903,1,PASS,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,True,14,2026,516,333,True,IntactExon,IntactExon,True,True
+DRAGEN,ZCCHC7,NUDCD2,chr9:37327831,chr5:162884616,0.8961,FAIL;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;UNENRICHED_GENES,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,0,0,1,0,True,IntactExon,IntactExon,True,True
+DRAGEN,TCEB1,TMEM70,chr8:74884105,chr8:74885228,0.4955,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;UNENRICHED_GENES,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,0,0,1,0,False,IntactExon,IntactExon,True,False
+DRAGEN,RP11-458D21.5;NBPF10,NBPF20,chr1:145317457,chr1:148264837,0.4947,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;UNENRICHED_GENES,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,0,0,1,0,True,IntactExon;IntactExon,IntactExon,True;True,True
+DRAGEN,MIA-RAB4B;RAB4B;RAB4B-EGLN2,EWSR1,chr19:41286404,chr22:29682912,0.0589,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_ALT_TO_REF,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,1,8860,1,1,True,IntactExon;IntactExon;IntactExon,IntactExon,True;True;True,True
+DRAGEN,PIK3CA,RNA5S8,chr3:178948164,chr1:228761656,0.0013,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;LOW_ALT_TO_REF,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,909,0,1,0,False,IntactExon,IntactExon,True,False
+SpliceGirl,ADAM30,NOTCH2,chr1:120436853,chr1:120457065,0,N/A,N/A,N/A,0,N/A,N/A,N/A,0,N/A,N/A,N/A,N/A,N/A,False,0,N/A,0,N/A,True,BrokenExon,BrokenExon,True,True
+DRAGEN,MT-RNR1,MT-RNR2,chrM:648,chrM:1671,0,FAIL;LOW_SCORE;MIN_SUPPORT;LOW_UNIQUE_ALIGNMENTS;LOW_MAPQ;UNENRICHED_GENES;MITOCHONDRIAL_GENES,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False,43,32,1,3,False,IntactExon,IntactExon,False,True
