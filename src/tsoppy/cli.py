@@ -47,7 +47,7 @@ RUN_ID_PATTERN = re.compile(r"\d{6}_[A-Za-z0-9]+_(?:RUO_)?\d+_[A-Za-z0-9-]+")
 
 def _parse_run_ids(value: str) -> list[str]:
     """Split a comma-separated run ID string into unique IDs."""
-    ids = [run_id.strip() for run_id in value.split(",") if run_id.strip()]
+    ids = value.split(",")
     invalid = [run_id for run_id in ids if not RUN_ID_PATTERN.fullmatch(run_id)]
     if invalid:
         logger.error(f"Invalid Illumina run ID(s): {', '.join(invalid)}.")
@@ -56,19 +56,20 @@ def _parse_run_ids(value: str) -> list[str]:
 
 
 def _parse_run_id_file(value: str) -> list[str]:
-    """Read run IDs from a file, one or more comma-separated IDs per line."""
+    """Read run IDs from a file, one run ID per line."""
     path = Path(value)
 
     if not path.is_file():
         raise typer.BadParameter(f"File '{value}' does not exist or is not a file.")
-    ids = [
-        run_id
-        for line in path.read_text().splitlines()
-        if line.strip()
-        for run_id in _parse_run_ids(line)
-    ]
 
-    return list(dict.fromkeys(ids))
+    run_ids = [line for line in path.read_text().splitlines() if line.strip()]
+    invalid = [run_id for run_id in run_ids if not RUN_ID_PATTERN.fullmatch(run_id)]
+    if invalid:
+        message = f"Invalid run ID(s) in '{value}': {', '.join(invalid)}"
+        logger.error(message)
+        raise typer.BadParameter(message)
+
+    return list(dict.fromkeys(run_ids))
 
 
 @app.callback()
@@ -161,7 +162,7 @@ def metric_plots(
             metavar="FILE",
             help=(
                 "Text file containing run IDs for generation of the master metrics "
-                "table, one or more comma-separated per line. If neither "
+                "table, one run ID per line. If neither "
                 "--run-id-file nor --run-ids is provided, all runs matched by "
                 "--input-glob are included. Mutually exclusive with --run-ids."
             ),
@@ -186,8 +187,8 @@ def metric_plots(
             parser=_parse_run_id_file,
             metavar="FILE",
             help=(
-                "Text file containing run IDs to select for plotting, one or more "
-                "comma-separated per line. Mutually exclusive with --plot-run-ids."
+                "Text file containing run IDs to select for plotting, one run ID "
+                "per line. Mutually exclusive with --plot-run-ids."
             ),
         ),
     ] = None,
