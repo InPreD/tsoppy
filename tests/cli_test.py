@@ -104,7 +104,7 @@ from tsoppy.cli import _parse_run_id_file, _parse_run_ids
         ("240101_A00123_0001_AHXXXXDSXX,run2", raises(typer.BadParameter), []),
     ],
 )
-def git(inputs, exception, want):
+def test_parse_run_ids(inputs, exception, want):
     with exception:
         assert _parse_run_ids(inputs) == want
 
