@@ -568,7 +568,7 @@ class SmallVariantGenomeVcf(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
+            logger.error(
                 f"Small variant genome VCF missing: File {self.path} does not exist."
             )
             raise FileNotFoundError
@@ -700,8 +700,9 @@ class TmbTraceTsv(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
-                f"Small variant genome VCF missing: File {self.path} does not exist."
+            logger.error(
+                f"TMB trace TSV missing for {self.sample_id}: "
+                f"File {self.path} does not exist."
             )
             raise FileNotFoundError
         self.table = polars.read_csv(self.path, separator="\t")
@@ -778,8 +779,9 @@ class VariantsAnnotatedJson(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
-                f"Small variant genome VCF missing: File {self.path} does not exist."
+            logger.error(
+                f"Variants annotated JSON missing for {self.sample_id}: "
+                f"File {self.path} does not exist."
             )
             raise FileNotFoundError
         if self.path.suffix == ".gz":
