@@ -1,12 +1,14 @@
 from contextlib import nullcontext
 from os import path
 
+import msgspec
 from numpy import False_, float32, int32, str_
 from polars import DataFrame
 from polars.testing import assert_frame_equal
 from pytest import mark, raises
 
 from tsoppy.general.classes import (
+    InPredNomenclature,
     MetricsOutputTsv,
     SmallVariantGenomeVcf,
     TmbTraceTsv,
@@ -16,6 +18,129 @@ from tsoppy.general.classes import (
 
 # Define path to test data - cannot be absolute due to different paths locally and in CI
 test_data_dir = "tests/test_data/general_classes"
+
+
+def test_inprednomenclature_init():
+    """Test loading the InPreD nomenclature."""
+
+    with open(path.join(test_data_dir, "nomenclature.yaml")) as yaml_file:
+        got = msgspec.yaml.decode(
+            yaml_file.read(),
+            type=InPredNomenclature,
+        )
+
+    assert got.format == "PPPyyyy-Ann-Sxz-Mll"
+    assert len(got.sample_ID_elements) == 8
+    assert got.sample_ID_elements[0].title == "project_code"
+    assert got.sample_ID_elements[0].enum["IPD"] == "InPreD OUS"
+
+
+@mark.parametrize(
+    "sample_id, want",
+    [
+        (
+            "IPD0001-D01-P01-A00",
+            {
+                "project": "IPD",
+                "patient": "0001",
+                "assay": "D01",
+                "sample": "P",
+                "preparation": "0",
+                "replicate": "1",
+                "material": "A",
+                "tumor": "00",
+            },
+        ),
+        (
+            "IPH1170-RXX-p01-FXX",
+            {
+                "project": "IPH",
+                "patient": "1170",
+                "assay": "RXX",
+                "sample": "p",
+                "preparation": "0",
+                "replicate": "1",
+                "material": "F",
+                "tumor": "XX",
+            },
+        ),
+        (
+            "IPD0001-D01-N00-BXX",
+            {
+                "project": "IPD",
+                "patient": "0001",
+                "assay": "D01",
+                "sample": "N",
+                "preparation": "0",
+                "replicate": "0",
+                "material": "B",
+                "tumor": "XX",
+            },
+        ),
+        ("sample1", None),
+        ("IPD001-D01-T00-F08", None),
+        ("IPD0001-D01-T00-F08-extra", None),
+        ("IPD0001-D01-T00F08", None),
+        ("IPD0001-E01-T00-F08", None),
+        ("ipd0001-D01-T00-F08", None),
+        ("ABC0001-D01-T00-F08", None),
+        ("IPD0001-D03-T00-F08", None),
+        ("IPD0001-R01-T00-F08", None),
+        ("IPD0001-D99-T00-F08", None),
+        ("IPD0001-D01-Z00-F08", None),
+        ("IPD0001-D01-T00-Z08", None),
+        ("IPD0001-D01-T00-F99", None),
+        ("IPD00A1-D01-T00-F08", None),
+        ("IPD0001-D01-TA0-F08", None),
+        ("IPD0001-D01-T0A-F08", None),
+    ],
+)
+def test_inprednomenclature_validate_sample_id(sample_id, want):
+    """Test validation and parsing of InPreD sample IDs."""
+
+    with open(path.join(test_data_dir, "nomenclature.yaml")) as yaml_file:
+        nomenclature = msgspec.yaml.decode(
+            yaml_file.read(),
+            type=InPredNomenclature,
+        )
+
+    got = nomenclature.validate_sample_id(sample_id)
+
+    assert got == want
+
+
+@mark.parametrize(
+    "sample_id, expected_warning",
+    [
+        (
+            "sample1",
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-D03-T00-F08",
+            "invalid code 'D03' for assay_type_code",
+        ),
+        (
+            "ABC0001-D03-Z00-F99",
+            "invalid code 'ABC' for project_code",
+        ),
+    ],
+)
+def test_inprednomenclature_validation_warning(sample_id, expected_warning, caplog):
+    """Test that validation logs a warning and stops at the first error."""
+
+    with open(path.join(test_data_dir, "nomenclature.yaml")) as yaml_file:
+        nomenclature = msgspec.yaml.decode(
+            yaml_file.read(),
+            type=InPredNomenclature,
+        )
+
+    got = nomenclature.validate_sample_id(sample_id)
+
+    assert got is None
+    assert len(caplog.records) == 1
+    assert caplog.records[0].levelname == "WARNING"
+    assert expected_warning in caplog.records[0].message
 
 
 @mark.parametrize(
@@ -71,7 +196,7 @@ def test_workflowoutput_init(inputs, exception, want):
                 "project": "InPreD HUS",
                 "patient": "0001",
                 "nucleic_acid_input_type": "DNA",
-                "assay_type": "TSO500 DNA",
+                "assay_type": "TSO500 V1 DNA",
                 "sample_type": "Primary tumor, naive",
                 "library_preparation_attempt": "First try",
                 "biological_replicate": "1",
@@ -87,6 +212,34 @@ def test_workflowoutput_init(inputs, exception, want):
                 "sample1",
             ),
             None,
+        ),
+        (
+            (
+                "config.yaml",
+                path.join(test_data_dir, "nomenclature.yaml"),
+                path.join(test_data_dir, "dragen/standard"),
+                "IPH0001-D03-P01-A00",
+            ),
+            None,
+        ),
+        (
+            (
+                "config.yaml",
+                path.join(test_data_dir, "nomenclature.yaml"),
+                path.join(test_data_dir, "dragen/standard"),
+                "IPH0001-R03-P01-A00",
+            ),
+            {
+                "project": "InPreD HUS",
+                "patient": "0001",
+                "nucleic_acid_input_type": "RNA",
+                "assay_type": "TSO500 V1 RNA",
+                "sample_type": "Primary tumor, naive",
+                "library_preparation_attempt": "First try",
+                "biological_replicate": "1",
+                "sample_material": "Archived (FFPE)",
+                "tumor_site": "Cancer origo incerta",
+            },
         ),
     ],
 )
