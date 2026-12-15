@@ -437,7 +437,7 @@ class SmallVariantGenomeVcf(WorkflowOutput):
             # Determine Illumina variant class based on TMB annotations and VCF filter status
             if variant_id in tmb_by_variant:
                 variant_class = (
-                    tmb_df.filter(polars.col("variant_ID") == variant_id)
+                    tmb_df.filter(polars.col("Variant_ID") == variant_id)
                     .select("Class")
                     .item()
                 )
@@ -509,7 +509,7 @@ class SmallVariantGenomeVcf(WorkflowOutput):
         joined_df = df.join(
             tmb_obj.class_table,
             left_on="variant_ID",
-            right_on="variant_ID",
+            right_on="Variant_ID",
             how="left",
             maintain_order="left",
         )
@@ -661,11 +661,12 @@ class TmbTraceTsv(WorkflowOutput):
     """Input class for TMB trace files produced by different workflows.
 
     Attributes:
+        class_table: Two-column table with Variant ID and Illumina variant class (polars.DataFrame)
+        ext_table: normalized parsed rows of the TMB trace file, extended with variant id column (polars.DataFrame)
         path: Path to vcf (Path)
-        table: Parsed rows of the TMB trace file (polars.DataFrame)
         sample_id: Sample identifier (str)
+        table: Parsed rows of the TMB trace file (polars.DataFrame)
         variant_dict: Variant ID mapped to parsed table (dict)
-        class_table: Two-column table with Variant ID and Illumina variant class
     """
 
     def __init__(
@@ -706,7 +707,10 @@ class TmbTraceTsv(WorkflowOutput):
             )
             raise FileNotFoundError
         self.table = polars.read_csv(self.path, separator="\t")
-        self.class_table = self._get_variant_class_table()
+        self.ext_table = self._extend_table()
+        self.class_table = self.ext_table.select(["Variant_ID", "Status"]).rename(
+            {"Status": "Class"}
+        )
         self.variant_dict = {
             get_variant_id(
                 row["Chromosome"], row["Position"], row["RefCall"], row["AltCall"]
@@ -714,7 +718,7 @@ class TmbTraceTsv(WorkflowOutput):
             for row in self.table.iter_rows(named=True)
         }
 
-    def _get_variant_class_table(self):
+    def _extend_table(self):
         """Create a two-column table with Variant ID and Illumina variant class from the TMB trace file."""
         # Create a new column 'variant_ID' by concatenating Chromosome, Position, RefCall, and AltCall
         tmb_df = self.table.with_columns(
@@ -722,7 +726,7 @@ class TmbTraceTsv(WorkflowOutput):
                 polars.concat_str(["Chromosome", "Position", "RefCall"], separator=":")
                 + polars.lit(">")
                 + polars.col("AltCall").cast(polars.String)
-            ).alias("variant_ID")
+            ).alias("Variant_ID")
         )
         # Determine Illumina variant class based on workflow type and TMB annotations
         if self.workflow_type == "localapp":
@@ -734,7 +738,7 @@ class TmbTraceTsv(WorkflowOutput):
                 .otherwise(polars.lit("Somatic"))
                 .alias("Status")
             )
-        return tmb_df.select(["variant_ID", "Status"]).rename({"Status": "Class"})
+        return tmb_df
 
 
 class VariantsAnnotatedJson(WorkflowOutput):
