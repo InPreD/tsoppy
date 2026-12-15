@@ -11,6 +11,13 @@ from typing import Annotated
 import typer
 
 from tsoppy.add_variant_summary.main import Summarise_variant_output
+from tsoppy.baf_plot.main import (
+    DEFAULT_GENOMIC_POSITION_CLASSES,
+    DEFAULT_MIN_DP,
+    DEFAULT_VARIANT_ORDER_CLASSES,
+    VARIANT_CLASSES,
+    Generate_baf_plots,
+)
 from tsoppy.metric_plots.main import MetricPlots
 from tsoppy.metric_plots.plotting import Generate_qc_plots
 
@@ -31,6 +38,21 @@ class WorkflowType(str, Enum):
 
     DRAGEN = "dragen"
     LOCALAPP = "localapp"
+
+
+class ChromosomeSet(str, Enum):
+    """Supported chromosome selections for BAF plots."""
+
+    ALL = "all"
+    AUTOSOMES = "autosomes"
+    AUTOSOMES_X = "autosomes+X"
+
+
+class ImageFormat(str, Enum):
+    """Supported image formats for BAF plots."""
+
+    PNG = "png"
+    SVG = "svg"
 
 
 @dataclass
@@ -70,6 +92,29 @@ def _parse_run_id_file(value: str) -> list[str]:
         raise typer.BadParameter(message)
 
     return list(dict.fromkeys(run_ids))
+
+
+def _parse_sample_ids(value: str) -> list[str]:
+    """Split a comma-separated sample ID string into unique IDs."""
+    ids = value.split(",")
+    invalid = [sample_id for sample_id in ids if not re.fullmatch(r"\S+", sample_id)]
+    if invalid:
+        logger.error(f"Invalid sample ID(s): {invalid}.")
+        raise typer.BadParameter("Bad sample ID.")
+    return list(dict.fromkeys(ids))
+
+
+def _parse_variant_classes(value: str) -> list[str]:
+    """Split comma-separated variant classes and check that each is supported."""
+    variant_classes = value.split(",")
+    invalid = [c for c in variant_classes if c not in VARIANT_CLASSES]
+    if invalid:
+        message = (
+            f"Invalid variant class(es) {invalid} - expected any of {VARIANT_CLASSES}."
+        )
+        logger.error(message)
+        raise typer.BadParameter(message)
+    return variant_classes
 
 
 @app.callback()
@@ -344,4 +389,129 @@ def add_variant_summary(
     """Parse *_CombinedVariantOutput.tsv files into a variant summary table."""
     Summarise_variant_output(
         config_yaml, inpred_nomenclature, results_directory, output_file
+    )
+
+
+@app.command()
+def baf_plot(
+    ctx: typer.Context,
+    input_directory: Annotated[
+        Path,
+        typer.Option(
+            "--input",
+            exists=True,
+            file_okay=False,
+            dir_okay=True,
+            readable=True,
+            resolve_path=True,
+            help="TSO500 run root directory containing 'Logs_Intermediates/'.",
+        ),
+    ],
+    output_prefix: Annotated[
+        Path,
+        typer.Option(
+            "--output",
+            dir_okay=False,
+            help=(
+                "Output path without extension; files are written as "
+                "'<output>_<sample_id>_baf_plot-<genomic|variant_order>.<format>'. "
+                "Missing folders are created."
+            ),
+        ),
+    ],
+    sample_ids: Annotated[
+        # Annotated as str for the same reason as metric_plots' --run-ids.
+        str | None,
+        typer.Option(
+            "--sample-ids",
+            parser=_parse_sample_ids,
+            metavar="TEXT",
+            help=(
+                "Comma-separated sample IDs to plot. If not provided, all DNA samples "
+                "in the samplesheet are plotted."
+            ),
+        ),
+    ] = None,
+    min_dp: Annotated[
+        int,
+        typer.Option(
+            "--min-dp",
+            min=0,
+            help="Exclude variants at sites with read depth below this value.",
+        ),
+    ] = DEFAULT_MIN_DP,
+    genomic_position_classes: Annotated[
+        # Annotated as str for the same reason as metric_plots' --run-ids.
+        str,
+        typer.Option(
+            "--genomic-position-classes",
+            parser=_parse_variant_classes,
+            metavar="TEXT",
+            help=(
+                "Comma-separated Illumina variant classes in the genomic plot. "
+                f"Any of: {','.join(VARIANT_CLASSES)}."
+            ),
+        ),
+    ] = ",".join(DEFAULT_GENOMIC_POSITION_CLASSES),
+    variant_order_classes: Annotated[
+        # Annotated as str for the same reason as metric_plots' --run-ids.
+        str,
+        typer.Option(
+            "--variant-order-classes",
+            parser=_parse_variant_classes,
+            metavar="TEXT",
+            help=(
+                "Comma-separated Illumina variant classes in the variant-order plot. "
+                f"Any of: {','.join(VARIANT_CLASSES)}."
+            ),
+        ),
+    ] = ",".join(DEFAULT_VARIANT_ORDER_CLASSES),
+    snv_only: Annotated[
+        bool,
+        typer.Option("--snv-only", help="Plot SNVs only."),
+    ] = False,
+    chromosomes: Annotated[
+        ChromosomeSet,
+        typer.Option(
+            "--chromosomes",
+            help="Chromosomes to show: chr1-22, X and Y ('all'), or a subset.",
+        ),
+    ] = ChromosomeSet.ALL,
+    image_format: Annotated[
+        ImageFormat,
+        typer.Option("--format", help="Image format of the plots."),
+    ] = ImageFormat.PNG,
+    write_table: Annotated[
+        bool,
+        typer.Option(
+            "--write-table",
+            help="Also write the plotted variants of each plot as TSV.",
+        ),
+    ] = False,
+):
+    """Create genome-wide variant allele fraction (BAF/VAF) plots for DNA samples."""
+    # Common options are optional for the app callback (ADR-003); require them here.
+    common: CommonOptions = ctx.obj
+    for name, value in (
+        ("--config", common.config),
+        ("--nomenclature", common.nomenclature),
+    ):
+        if value is None:
+            message = f"{name} must be given before the subcommand for baf-plot."
+            logger.error(message)
+            raise typer.BadParameter(message)
+
+    Generate_baf_plots(
+        config_yaml=common.config,
+        inpred_nomenclature=common.nomenclature,
+        input_directory=input_directory,
+        output_prefix=output_prefix,
+        sample_ids=sample_ids,  # ty: ignore[invalid-argument-type]
+        min_dp=min_dp,
+        genomic_position_classes=genomic_position_classes,  # ty: ignore[invalid-argument-type]
+        variant_order_classes=variant_order_classes,  # ty: ignore[invalid-argument-type]
+        snv_only=snv_only,
+        chromosomes=chromosomes.value,
+        image_format=image_format.value,
+        write_table=write_table,
     )
