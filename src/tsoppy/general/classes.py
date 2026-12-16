@@ -46,19 +46,36 @@ class WorkflowConfig(msgspec.Struct):
 
 
 class InPredNomenclatureCode(msgspec.Struct):
-    """Class for InPreD nomenclature code.
+    """Represent an individual element of the InPreD sample ID nomenclature.
+
+    The class provides methods for validating individual codes against
+    their allowed values, and translating codes into their corresponding
+    descriptions. Both flat and nested enums are supported. If no enum
+    is defined, the original code is returned when translating.
 
     Attributes:
-        title: Name of element (str)
-        format_substring: position in nomenclature format (str)
-        type: Type of element (str)
-        enum: Possible choices for nomenclature code (dict[str, str | dict[str, str]] | None = None)
+        title: Name of the nomenclature element.
+        format_substring: Substring representing the element in the sample ID format.
+        type: Type of the nomenclature element.
+        enum: Mapping of allowed codes to their descriptions, could be organised into nested categories. None if no enumeration is defined.
     """
 
     title: str
     format_substring: str
     type: str
     enum: dict[str, str | dict[str, str]] | None = None
+
+    def __eq__(self, other: object) -> bool:
+        """Assess if two instances of this class are equal."""
+        if not isinstance(other, InPredNomenclatureCode):
+            return False
+
+        return (
+            self.title == other.title
+            and self.format_substring == other.format_substring
+            and self.type == other.type
+            and self.enum == other.enum
+        )
 
     def is_valid_code(self, code: str) -> bool:
         """Check whether a code is allowed by the enum."""
@@ -94,14 +111,25 @@ class InPredNomenclature(msgspec.Struct):
     """Class for InPreD nomenclature.
 
     Attributes:
-        format: sample id format (str)
-        regex_python: regex pattern to parse sample id (str)
-        sample_ID_elements: list of nomenclature code elements (list[InPredNomenclatureCode])
+        format: Sample ID format.
+        regex_python: Regex pattern to parse sample IDs.
+        sample_id_elements: List of nomenclature code elements.
     """
 
     format: str
     regex_python: str
-    sample_ID_elements: list[InPredNomenclatureCode]
+    sample_id_elements: list[InPredNomenclatureCode]
+
+    def __eq__(self, other: object) -> bool:
+        """Assess if two instances of this class are equal."""
+        if not isinstance(other, InPredNomenclature):
+            return False
+
+        return (
+            self.format == other.format
+            and self.regex_python == other.regex_python
+            and self.sample_id_elements == other.sample_id_elements
+        )
 
     def validate_sample_id(self, sample_id: str) -> dict[str, str] | None:
         """Validate and parse an InPreD sample ID.
@@ -126,22 +154,9 @@ class InPredNomenclature(msgspec.Struct):
 
         components = match.groupdict()
 
-        # Map nomenclature element titles to named regex groups.
-        group_mapping = {
-            "project_code": "project",
-            "patient_code": "patient",
-            "assay_type_code": "assay",
-            "sample_type_code": "sample",
-            "library_preparation_attempt": "preparation",
-            "biological_replicate": "replicate",
-            "sample_material": "material",
-            "tumor_site": "tumor",
-        }
-
         # Step 2: Code validation
-        for element in self.sample_ID_elements:
-            group = group_mapping[element.title]
-            code = components[group]
+        for element in self.sample_id_elements:
+            code = components[element.title]
 
             if not element.is_valid_code(code):
                 logger.warning(
@@ -163,6 +178,11 @@ class WorkflowOutput:
         workflow_type: Detected workflow type (str)
         workflow_version: Detected workflow version (str)
     """
+
+    INPUT_TYPE_MAPPING = {
+        "D": "DNA",
+        "R": "RNA",
+    }
 
     def __init__(
         self,
@@ -250,7 +270,7 @@ class WorkflowOutput:
     def _translate_code(self, element_title: str, code: str) -> str:
         """Translate a sample ID component into its description."""
 
-        for element in self.nomenclature.sample_ID_elements:
+        for element in self.nomenclature.sample_id_elements:
             if element.title == element_title:
                 return element.translate_code(code)
 
@@ -282,27 +302,26 @@ class WorkflowOutput:
         if components is None:
             return None
 
-        input_type = {
-            "D": "DNA",
-            "R": "RNA",
-        }
-
         return {
-            "project": self._translate_code("project_code", components["project"]),
-            "patient": components["patient"],
-            "nucleic_acid_input_type": input_type[components["assay"][0]],
-            "assay_type": self._translate_code("assay_type_code", components["assay"]),
+            "project": self._translate_code("project_code", components["project_code"]),
+            "patient": components["patient_code"],
+            "nucleic_acid_input_type": self.INPUT_TYPE_MAPPING[
+                components["assay_type_code"][0]
+            ],
+            "assay_type": self._translate_code(
+                "assay_type_code", components["assay_type_code"]
+            ),
             "sample_type": self._translate_code(
-                "sample_type_code", components["sample"]
+                "sample_type_code", components["sample_type_code"]
             ),
             "library_preparation_attempt": self._translate_code(
-                "library_preparation_attempt", components["preparation"]
+                "library_preparation_attempt", components["library_preparation_attempt"]
             ),
-            "biological_replicate": components["replicate"],
+            "biological_replicate": components["biological_replicate"],
             "sample_material": self._translate_code(
-                "sample_material", components["material"]
+                "sample_material", components["sample_material"]
             ),
-            "tumor_site": self._translate_code("tumor_site", components["tumor"]),
+            "tumor_site": self._translate_code("tumor_site", components["tumor_site"]),
         }
 
     @property
