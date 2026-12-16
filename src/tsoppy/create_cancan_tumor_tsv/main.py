@@ -24,7 +24,11 @@ _REQUIRED_COLUMNS = [
 def Create_df(
     sample_id: str, tso500_output: Path, config: Path, nomenclature: Path
 ) -> polars.DataFrame:
-    """Create a DataFrame for the CANCAN tumor TSV file."""
+    """Create a CANCAN tumor TSV DataFrame from TSO500 workflow output.
+
+    Filters the TMB trace variants to somatic and germline-proximal variants,
+    then renames and selects columns for the CANCAN tumor TSV format.
+    """
     tmb_trace_tsv = TmbTraceTsv.create(
         WorkflowOutput(config, nomenclature, tso500_output), sample_id
     )
