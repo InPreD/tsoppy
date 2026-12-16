@@ -16,6 +16,7 @@ TSO500 v2 post processing cli
 1. [Create cancan tumor tsv](./docs/guides/create_cancan_tumor_tsv.md)
 1. [Development](./docs/guides/development.md)
 1. [Metric plots](./docs/guides/metric_plots.md)
+1. [Pull request review](./docs/guides/pull_request_review.md)
 
 ### References
 
