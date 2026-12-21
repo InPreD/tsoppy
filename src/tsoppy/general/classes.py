@@ -54,10 +54,10 @@ class InPredNomenclatureCode(msgspec.Struct):
     is defined, the original code is returned when translating.
 
     Attributes:
-        title: Name of the nomenclature element.
-        format_substring: Substring representing the element in the sample ID format.
-        type: Type of the nomenclature element.
-        enum: Mapping of allowed codes to their descriptions, could be organised into nested categories. None if no enumeration is defined.
+        title: Name of the nomenclature element (str).
+        format_substring: Substring representing the element in the sample ID format (str).
+        type: Type of the nomenclature element (str).
+        enum: Mapping of allowed codes to their descriptions, could be organised into nested categories. None if no enumeration is defined (dict[str, str | dict[str, str]] | None).
     """
 
     title: str
@@ -111,9 +111,9 @@ class InPredNomenclature(msgspec.Struct):
     """Class for InPreD nomenclature.
 
     Attributes:
-        format: Sample ID format.
-        regex_python: Regex pattern to parse sample IDs.
-        sample_id_elements: List of nomenclature code elements.
+        format: Sample ID format (str).
+        regex_python: Regex pattern to parse sample IDs (str).
+        sample_id_elements: List of nomenclature code elements (list[InPredNomenclatureCode]).
     """
 
     format: str
