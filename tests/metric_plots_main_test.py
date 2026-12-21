@@ -12,7 +12,6 @@ from tsoppy.metric_plots.main import MetricPlots
 # locally and in CI.
 test_data_dir = "tests/test_data/metric_plots_main"
 config_yaml = "config.yaml"
-inpred_nomenclature = path.join(test_data_dir, "nomenclature.yaml")
 
 # Test data representing master metrics table
 test_sample_id_column = [
@@ -380,11 +379,11 @@ test_joint_qc_frame = pl.DataFrame(
 )
 
 
-def test_metricplots():
+def test_metricplots(nomenclature_path):
     """Use all glob-matched run IDs when no run selector is provided."""
     metric_plots = MetricPlots(
         config_yaml=config_yaml,
-        inpred_nomenclature=inpred_nomenclature,
+        inpred_nomenclature=nomenclature_path,
         input_glob=path.join(
             test_data_dir,
             "metricplots",
@@ -427,11 +426,11 @@ def test_metricplots():
         ),
     ],
 )
-def test_metricplots_generate_metrics_tables(inputs, want):
+def test_metricplots_generate_metrics_tables(inputs, want, nomenclature_path):
     """Create master metrics tables from DRAGEN and LocalApp fixtures."""
     metric_plots = MetricPlots(
         config_yaml=config_yaml,
-        inpred_nomenclature=inpred_nomenclature,
+        inpred_nomenclature=nomenclature_path,
         input_glob=inputs[0],
         run_ids=inputs[1],
     )

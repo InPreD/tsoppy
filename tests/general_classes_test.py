@@ -19,13 +19,170 @@ from tsoppy.general.classes import (
 test_data_dir = "tests/test_data/general_classes"
 
 
+def test_inprednomenclature_init(nomenclature):
+    """Test loading the InPreD nomenclature."""
+
+    assert nomenclature.format == "PPPyyyy-Ann-Sxz-Mll"
+    assert len(nomenclature.sample_id_elements) == 8
+    assert nomenclature.sample_id_elements[0].title == "project_code"
+    assert nomenclature.sample_id_elements[0].enum["IPD"] == "InPreD OUS"
+
+
+@mark.parametrize(
+    "sample_id, want, expected_warning",
+    [
+        (
+            "IPD0001-D01-P01-A00",
+            {
+                "project_code": "IPD",
+                "patient_code": "0001",
+                "assay_type_code": "D01",
+                "sample_type_code": "P",
+                "library_preparation_attempt": "0",
+                "biological_replicate": "1",
+                "sample_material": "A",
+                "tumor_site": "00",
+            },
+            None,
+        ),
+        (
+            "IPH1170-RXX-p01-FXX",
+            {
+                "project_code": "IPH",
+                "patient_code": "1170",
+                "assay_type_code": "RXX",
+                "sample_type_code": "p",
+                "library_preparation_attempt": "0",
+                "biological_replicate": "1",
+                "sample_material": "F",
+                "tumor_site": "XX",
+            },
+            None,
+        ),
+        (
+            "IPD0001-D01-N00-BXX",
+            {
+                "project_code": "IPD",
+                "patient_code": "0001",
+                "assay_type_code": "D01",
+                "sample_type_code": "N",
+                "library_preparation_attempt": "0",
+                "biological_replicate": "0",
+                "sample_material": "B",
+                "tumor_site": "XX",
+            },
+            None,
+        ),
+        (
+            "sample1",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD001-D01-T00-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-D01-T00-F08-extra",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-D01-T00F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-E01-T00-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "ipd0001-D01-T00-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "ABC0001-D01-T00-F08",
+            None,
+            "invalid code 'ABC' for project_code",
+        ),
+        (
+            "IPD0001-D03-T00-F08",
+            None,
+            "invalid code 'D03' for assay_type_code",
+        ),
+        (
+            "IPD0001-R01-T00-F08",
+            None,
+            "invalid code 'R01' for assay_type_code",
+        ),
+        (
+            "IPD0001-D99-T00-F08",
+            None,
+            "invalid code 'D99' for assay_type_code",
+        ),
+        (
+            "IPD0001-D01-Z00-F08",
+            None,
+            "invalid code 'Z' for sample_type_code",
+        ),
+        (
+            "IPD0001-D01-T00-Z08",
+            None,
+            "invalid code 'Z' for sample_material",
+        ),
+        (
+            "IPD0001-D01-T00-F99",
+            None,
+            "invalid code '99' for tumor_site",
+        ),
+        (
+            "IPD00A1-D01-T00-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-D01-TA0-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "IPD0001-D01-T0A-F08",
+            None,
+            "does not follow the InPreD sample ID structure",
+        ),
+        (
+            "ABC0001-D03-Z00-F99",
+            None,
+            "invalid code 'ABC' for project_code",
+        ),
+    ],
+)
+def test_inprednomenclature_validate_sample_id(
+    sample_id, want, expected_warning, caplog, nomenclature
+):
+    """Test validation, parsing and warning messages for InPreD sample IDs."""
+
+    got = nomenclature.validate_sample_id(sample_id)
+
+    assert got == want
+
+    if expected_warning is None:
+        assert len(caplog.records) == 0
+    else:
+        assert len(caplog.records) == 1
+        assert caplog.records[0].levelname == "WARNING"
+        assert expected_warning in caplog.records[0].message
+
+
 @mark.parametrize(
     "inputs, exception, want",
     [
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
             ),
             nullcontext(),
@@ -34,7 +191,6 @@ test_data_dir = "tests/test_data/general_classes"
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
             ),
             nullcontext(),
@@ -43,7 +199,6 @@ test_data_dir = "tests/test_data/general_classes"
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/non-existent"),
             ),
             raises(FileNotFoundError),
@@ -51,9 +206,9 @@ test_data_dir = "tests/test_data/general_classes"
         ),
     ],
 )
-def test_workflowoutput_init(inputs, exception, want):
+def test_workflowoutput_init(inputs, exception, want, nomenclature_path):
     with exception:
-        got = WorkflowOutput(*inputs)
+        got = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
         assert got.workflow_id == want[0]
         assert got.sample_exists(want[1])
 
@@ -75,12 +230,12 @@ def test_workflowoutput_init(inputs, exception, want):
         (DataFrame({"Sample_ID": ["sample1", "sample2"]}), ["sample1", "sample2"]),
     ],
 )
-def test_workflowoutput_pair_id_list(samples, want):
+def test_workflowoutput_pair_id_list(samples, want, nomenclature_path):
     # Root only needs to be valid to construct WorkflowOutput; samples are replaced
     # below so this test does not depend on fixture contents.
     got = WorkflowOutput(
         "config.yaml",
-        path.join(test_data_dir, "nomenclature.yaml"),
+        nomenclature_path,
         path.join(test_data_dir, "dragen/standard"),
     )
     got.samples = samples
@@ -93,7 +248,6 @@ def test_workflowoutput_pair_id_list(samples, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "IPH0001-D01-P01-A00",
             ),
@@ -101,7 +255,7 @@ def test_workflowoutput_pair_id_list(samples, want):
                 "project": "InPreD HUS",
                 "patient": "0001",
                 "nucleic_acid_input_type": "DNA",
-                "assay_type": "TSO500 DNA",
+                "assay_type": "TSO500 V1 DNA",
                 "sample_type": "Primary tumor, naive",
                 "library_preparation_attempt": "First try",
                 "biological_replicate": "1",
@@ -112,17 +266,42 @@ def test_workflowoutput_pair_id_list(samples, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample1",
             ),
             None,
         ),
+        (
+            (
+                "config.yaml",
+                path.join(test_data_dir, "dragen/standard"),
+                "IPH0001-D03-P01-A00",
+            ),
+            None,
+        ),
+        (
+            (
+                "config.yaml",
+                path.join(test_data_dir, "dragen/standard"),
+                "IPH0001-R03-P01-A00",
+            ),
+            {
+                "project": "InPreD HUS",
+                "patient": "0001",
+                "nucleic_acid_input_type": "RNA",
+                "assay_type": "TSO500 V1 RNA",
+                "sample_type": "Primary tumor, naive",
+                "library_preparation_attempt": "First try",
+                "biological_replicate": "1",
+                "sample_material": "Archived (FFPE)",
+                "tumor_site": "Cancer origo incerta",
+            },
+        ),
     ],
 )
-def test_workflowoutput_sample_meta(inputs, want):
-    got = WorkflowOutput(*inputs[:3])
-    assert got.sample_meta(inputs[3]) == want
+def test_workflowoutput_sample_meta(inputs, want, nomenclature_path):
+    got = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
+    assert got.sample_meta(inputs[2]) == want
 
 
 @mark.parametrize(
@@ -131,7 +310,6 @@ def test_workflowoutput_sample_meta(inputs, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample1",
             ),
@@ -151,7 +329,6 @@ def test_workflowoutput_sample_meta(inputs, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
                 "sample1",
             ),
@@ -171,7 +348,6 @@ def test_workflowoutput_sample_meta(inputs, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/non-existent"),
                 "sample1",
             ),
@@ -190,10 +366,10 @@ def test_workflowoutput_sample_meta(inputs, want):
         ),
     ],
 )
-def test_smallvariantgenomevcf_create(inputs, exception, want):
+def test_smallvariantgenomevcf_create(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs[:3])
-        got = SmallVariantGenomeVcf.create(workflow_output, inputs[3])
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
+        got = SmallVariantGenomeVcf.create(workflow_output, inputs[2])
         got_variants = list(got.vcf)
         assert len(got_variants) == 1
         got_variant = got_variants[0]
@@ -214,7 +390,6 @@ def test_smallvariantgenomevcf_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample2",
             ),
@@ -300,7 +475,6 @@ def test_smallvariantgenomevcf_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
                 "sample2",
             ),
@@ -385,10 +559,10 @@ def test_smallvariantgenomevcf_create(inputs, exception, want):
         ),
     ],
 )
-def test_smallvariantgenomevcf_merge(inputs, exception, want):
+def test_smallvariantgenomevcf_merge(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs[:3])
-        vcf_obj = SmallVariantGenomeVcf.create(workflow_output, inputs[3])
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
+        vcf_obj = SmallVariantGenomeVcf.create(workflow_output, inputs[2])
         _ = vcf_obj.merge(workflow_output)
         assert_frame_equal(left=vcf_obj.merged_table, right=want, check_dtypes=False)
 
@@ -399,7 +573,6 @@ def test_smallvariantgenomevcf_merge(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample1",
             ),
@@ -439,7 +612,6 @@ def test_smallvariantgenomevcf_merge(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
                 "sample1",
             ),
@@ -472,7 +644,6 @@ def test_smallvariantgenomevcf_merge(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/non-existent"),
                 "sample1",
             ),
@@ -481,10 +652,10 @@ def test_smallvariantgenomevcf_merge(inputs, exception, want):
         ),
     ],
 )
-def test_tmbtracetsv_create(inputs, exception, want):
+def test_tmbtracetsv_create(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs[:3])
-        got = TmbTraceTsv.create(workflow_output, inputs[3])
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
+        got = TmbTraceTsv.create(workflow_output, inputs[2])
         assert got.table.equals(want)
 
 
@@ -494,7 +665,6 @@ def test_tmbtracetsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample1",
             ),
@@ -504,7 +674,6 @@ def test_tmbtracetsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
                 "sample1",
             ),
@@ -514,7 +683,6 @@ def test_tmbtracetsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/non-existent"),
                 "sample1",
             ),
@@ -523,10 +691,10 @@ def test_tmbtracetsv_create(inputs, exception, want):
         ),
     ],
 )
-def test_variantsannotatedjson_create(inputs, exception, want):
+def test_variantsannotatedjson_create(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs[:3])
-        got = VariantsAnnotatedJson.create(workflow_output, inputs[3])
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
+        got = VariantsAnnotatedJson.create(workflow_output, inputs[2])
         assert got.data == want
 
 
@@ -536,7 +704,6 @@ def test_variantsannotatedjson_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
             ),
             nullcontext(),
@@ -552,7 +719,6 @@ def test_variantsannotatedjson_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
             ),
             nullcontext(),
@@ -567,9 +733,9 @@ def test_variantsannotatedjson_create(inputs, exception, want):
         ),
     ],
 )
-def test_metricsoutputtsv_create(inputs, exception, want):
+def test_metricsoutputtsv_create(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs)
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
         got = MetricsOutputTsv.create(workflow_output)
 
         assert got.workflow_id == want[0]
@@ -583,7 +749,6 @@ def test_metricsoutputtsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/standard"),
                 "sample1",
             ),
@@ -593,7 +758,6 @@ def test_metricsoutputtsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "localapp/standard"),
             ),
             nullcontext(),
@@ -602,7 +766,6 @@ def test_metricsoutputtsv_create(inputs, exception, want):
         (
             (
                 "config.yaml",
-                path.join(test_data_dir, "nomenclature.yaml"),
                 path.join(test_data_dir, "dragen/non-existent"),
             ),
             raises(FileNotFoundError),
@@ -610,9 +773,9 @@ def test_metricsoutputtsv_create(inputs, exception, want):
         ),
     ],
 )
-def test_combinedvariantoutputtsv_create(inputs, exception, want):
+def test_combinedvariantoutputtsv_create(inputs, exception, want, nomenclature_path):
     with exception:
-        workflow_output = WorkflowOutput(*inputs[:3])
+        workflow_output = WorkflowOutput(inputs[0], nomenclature_path, inputs[1])
         got = CombinedVariantOutputTsv.create(workflow_output, "sample1")
         assert got.workflow_id == want[0]
         assert got.workflow_type == want[1]
@@ -620,10 +783,10 @@ def test_combinedvariantoutputtsv_create(inputs, exception, want):
         assert "TMB" in got.sections
 
 
-def test_combinedvariantoutputtsv_missing_file(caplog):
+def test_combinedvariantoutputtsv_missing_file(caplog, nomenclature_path):
     workflow_output = WorkflowOutput(
         "config.yaml",
-        path.join(test_data_dir, "nomenclature.yaml"),
+        nomenclature_path,
         path.join(test_data_dir, "dragen/standard"),
     )
     workflow_output.samples = DataFrame(
