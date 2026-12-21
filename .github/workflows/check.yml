@@ -1,0 +1,28 @@
+name: Python type checking
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Run type checking
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, 'trigger-ty')
+    runs-on: ubuntu-latest
+    steps:
+      -
+        name: Check out the repo
+        uses: actions/checkout@v6
+      -
+        name: Set up Python 3.15.2
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.15.2
+      -
+        name: Install dependencies
+        run: pip install ".[check]"
+      -
+        name: Run ty type checking
+        run: ty check .

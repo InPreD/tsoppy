@@ -18,29 +18,56 @@ class WorkflowConfig(msgspec.Struct):
     """Config class for workflow output file path format strings.
 
     Attributes:
+        all_fusions_csv: Paths to all fusions csv (dict[str, str])
+        cnv_vcf_gz: Paths to cnv vcf gz (dict[str, str])
+        copy_number_variants_vcf: Paths to copy number variants vcf (dict[str, str])
+        fold_change_tsv: Paths to fold change tsv (dict[str, str])
         metrics_output_tsv: Paths to metrics output tsv (dict[str, str])
+        normalized_bin_count_tsv: Paths to normalized bin count tsv (dict[str, str])
+        rna_splice_variant_calling_tsv: Paths to RNA splice variant calling tsv (dict[str, str])
         samplesheet: Paths to samplesheet (dict[str, str])
         small_variant_genome_vcf: Paths to small variant genome vcf (dict[str, str])
+        target_counts_gz: Paths to target counts gz (dict[str, str])
         tmb_trace_tsv: Paths to tmb trace tsv (dict[str, str])
+        tn_tsv_gz: Paths to tv tsv gz (dict[str, str])
         variants_annotated_json: Paths to variants annotated json (dict[str, str])
+        combined_variant_output_tsv: Paths to combined variant output tsv (dict[str, str])
     """
 
+    all_fusions_csv: dict[str, str]
+    cnv_vcf_gz: dict[str, str]
+    copy_number_variants_vcf: dict[str, str]
+    fold_change_tsv: dict[str, str]
     metrics_output_tsv: dict[str, str]
+    normalized_bin_count_tsv: dict[str, str]
+    rna_splice_variant_calling_tsv: dict[str, str]
     samplesheet: dict[str, str]
     small_variant_genome_vcf: dict[str, str]
+    target_counts_gz: dict[str, str]
     tmb_trace_tsv: dict[str, str]
+    tn_tsv_gz: dict[str, str]
     variants_annotated_json: dict[str, str]
+    combined_variant_output_tsv: dict[str, str]
 
     def __eq__(self, other):
         """Assess if two instances of this class are equal."""
         if not isinstance(other, WorkflowConfig):
             return False
         attr_to_compare = [
+            "all_fusions_csv",
+            "cnv_vcf_gz",
+            "copy_number_variants_vcf",
+            "fold_change_tsv",
             "metrics_output_tsv",
+            "normalized_bin_count_tsv",
+            "rna_splice_variant_calling_tsv",
             "samplesheet",
             "small_variant_genome_vcf",
+            "target_counts_gz",
             "tmb_trace_tsv",
+            "tn_tsv_gz",
             "variants_annotated_json",
+            "combined_variant_output_tsv",
         ]
         return all(vars(self).get(k) == vars(other).get(k) for k in attr_to_compare)
 
@@ -284,6 +311,21 @@ class WorkflowOutput:
     def sample_list(self) -> list[str]:
         """Return all samples present in sample sheet."""
         return self.samples["Sample_ID"].to_list()
+
+    @property
+    def pair_id_list(self) -> list[str]:
+        """Return all Pair_ID present in samplesheet, use Sample_ID if Pair_ID not present."""
+        if "Pair_ID" in self.samples.columns:
+            return (
+                self.samples["Pair_ID"]
+                .unique(maintain_order=True)
+                .drop_nulls()
+                .to_list()
+            )
+        logger.warning(
+            "Pair_ID column is missing from samplesheet, using Sample_ID instead."
+        )
+        return self.sample_list
 
     def sample_meta(self, sample_id: str) -> dict[str, str] | None:
         """Validate a sample ID and return its metadata.
@@ -592,7 +634,7 @@ class SmallVariantGenomeVcf(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
+            logger.error(
                 f"Small variant genome VCF missing: File {self.path} does not exist."
             )
             raise FileNotFoundError
@@ -612,11 +654,11 @@ class SmallVariantGenomeVcf(WorkflowOutput):
                 self.header_dict.setdefault(key, []).append(value)
                 continue
 
-            # Check if value containes additional key value pairs in the 'value' field (i.e. '##key=<subkey1=subvalue1,subkey2=subvalue2,...>')
+            # Check if value contains additional key value pairs in the 'value' field (i.e. '##key=<subkey1=subvalue1,subkey2=subvalue2,...>')
             if not bool(re.search(self.header_subrex, value)):
                 self.header_dict[key] = value
             else:
-                # Parse each 'key=value' pairs into dict (e.g {'ID': 'DP', 'Number': '1', 'Type': 'Integer', 'Description': 'Approximate read depth'})
+                # Parse each 'key=value' pair into dict (e.g {'ID': 'DP', 'Number': '1', 'Type': 'Integer', 'Description': 'Approximate read depth'})
                 item = dict()
                 for match2 in re.finditer(self.header_subrex, value):
                     g = match2.groups()
@@ -632,6 +674,53 @@ class SmallVariantGenomeVcf(WorkflowOutput):
                         self.header_dict[key] = dict()
                     subkey = item.pop("ID")
                     self.header_dict[key][subkey] = item
+
+
+class CombinedVariantOutputTsv(WorkflowOutput):
+    """Input class for a combined variant output TSV file produced by a workflow.
+
+    Attributes:
+        path: Path to the combined variant output TSV (Path)
+        pair_id: Pair identifier used in the path (str)
+        headers: Header lines at the top of the combined variant output TSV (list[str])
+        sections: Parsed sections of the combined variant output TSV file (dict[str, polars.DataFrame])
+    """
+
+    # Section names that are key-value pairs:
+    KEY_VALUE_SECTIONS = ["TMB", "MSI", "GIS", "Analysis Details"]
+
+    def __init__(self, config_yaml, inpred_nomenclature, root_path, pair_id: str):
+        super().__init__(config_yaml, inpred_nomenclature, root_path)
+        self.pair_id = pair_id
+        self._parse()
+
+    @classmethod
+    def create(cls, workflow_output: WorkflowOutput, pair_id: str):
+        """Create CombinedVariantOutputTsv from an existing WorkflowOutput."""
+        if pair_id not in workflow_output.pair_id_list:
+            logger.error(f"Pair {pair_id} does not exist")
+            raise ValueError
+        obj = cls.__new__(cls)
+        obj.__dict__.update(workflow_output.__dict__)
+        obj.pair_id = pair_id
+        obj._parse()
+        return obj
+
+    def _parse(self):
+        """Parse the combined variant output TSV for this pair."""
+        fmt = self.config.combined_variant_output_tsv[self.workflow_id]
+        self.path = Path(
+            os.path.join(self.root, fmt.format(self.pair_id, self.pair_id))
+        )
+        if not self.path.is_file():
+            logger.error(
+                f"Combined variant output TSV missing for {self.pair_id}: "
+                f"File {self.path} does not exist."
+            )
+            raise FileNotFoundError
+        self.headers, self.sections = Parse_section_tsv(
+            str(self.path), self.KEY_VALUE_SECTIONS
+        )
 
 
 class TmbTraceTsv(WorkflowOutput):
@@ -677,8 +766,9 @@ class TmbTraceTsv(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
-                f"Small variant genome VCF missing: File {self.path} does not exist."
+            logger.error(
+                f"TMB trace TSV missing for {self.sample_id}: "
+                f"File {self.path} does not exist."
             )
             raise FileNotFoundError
         self.table = polars.read_csv(self.path, separator="\t")
@@ -755,8 +845,9 @@ class VariantsAnnotatedJson(WorkflowOutput):
             os.path.join(self.root, fmt.format(self.sample_id, self.sample_id))
         )
         if not self.path.is_file():
-            logging.error(
-                f"Small variant genome VCF missing: File {self.path} does not exist."
+            logger.error(
+                f"Variants annotated JSON missing for {self.sample_id}: "
+                f"File {self.path} does not exist."
             )
             raise FileNotFoundError
         if self.path.suffix == ".gz":

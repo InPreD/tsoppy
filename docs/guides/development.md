@@ -12,7 +12,7 @@ In order for you to use the devcontainer in this repository, you need to have [*
 
 ### Clone repository
 
-Open VS Code, open a new terminal, navigate to to directory you want to clone the repository into and run `git clone https://github.com/InPreD/tsoppy.git`. Now open the folder you just cloned to enter the local copy of the repository.
+Open VS Code, open a new terminal, navigate to the directory you want to clone the repository into and run `git clone https://github.com/InPreD/tsoppy.git`. Now open the folder you just cloned to enter the local copy of the repository.
 
 ### Start devcontainer
 
@@ -33,12 +33,12 @@ Open the [`Command Palette`](https://code.visualstudio.com/api/ux-guidelines/com
 1. Commit your changes often and as logically structured parts. Use [commit message conventions](https://inpred.github.io/24-03_bioinfo_ws/#19). If the changes become extensive, rather split your work into logical parts and commit it to several branches to make the reviewing process easier.
 1. Before pushing, ensure that `ruff format --check` is happy with formatting.
 1. When you are done with the work or want to get feedback, open a [pull request](https://github.com/InPreD/tsoppy/pulls). Your branches should be `base: develop` and `compare: <your feature branch>`. Assign yourself as assignee and include reviewers that can give you feedback on code quality and functionality.
-1. Keep an eye on the github actions passing to make sure your unit tests work and your code is linted.
+1. Check that the GitHub Actions tests and lint checks pass.
 1. Address all comments from the reviewers and mark them as resolved when you are done. In case of discussion, agree on a solution before implementing the change and resolving the thread. Only when all comments and suggestions have been addressed and resolved, and your changes were approved you may merge your branch into the base branch.
 
 ## Recommended packages
 
-The following packages are recommended to be used for the indicated purposes. We are open to discuss any of the following decisions depending on cost and benefit of the switch. If new purposes arise we will expand the list. Prior to suggesting new packages, please do some research on what people recommend and if the suggested package is actually maintained and fairly adopted by the community.
+The following packages are recommended to be used for the indicated purposes. We are open to discussing any of the following decisions depending on cost and benefit of the switch. If new purposes arise we will expand the list. Prior to suggesting new packages, please do some research on what people recommend and if the suggested package is actually maintained and fairly adopted by the community.
 
 purpose | package
 ---|---
@@ -50,6 +50,7 @@ read csv/tsv tables | [polars](https://docs.pola.rs/)
 read json/toml/yaml | [msgspec](https://jcristharif.com/msgspec/index.html)
 testing | [pytest](https://docs.pytest.org/en/stable/)
 vcf | [CyVCF2](https://brentp.github.io/cyvcf2/)
+file template engine | [mako](https://www.makotemplates.org/)
 
 The use of different packages for individual cases should be discussed, e.g. in an issue. If you want to argue for adoption of a package globally you can open an issue, create a pull request and submit an [ADR](../decisions/adr-000-template.md) with your reasoning and the predicted consequences. Include relevant reviewers in the PR.
 
@@ -58,7 +59,7 @@ The use of different packages for individual cases should be discussed, e.g. in 
 ```txt
 .
 ├── .devcontainer/ -> contains instructions to build and start a development container (https://containers.dev/)
-│   ├── .devontainer.json
+│   ├── devontainer.json
 │   └── Dockerfile
 ├── .github -> github action scripts to perform CI related tasks such as testing, linting and building
 ├── .gitignore -> list of files to be excluded from git
@@ -66,7 +67,7 @@ The use of different packages for individual cases should be discussed, e.g. in 
 │   ├── guides/
 │   │   └── development.md -> this guide on how to contribute to tsoppy
 │   ├── decisions/
-│   │   └── <adr document name>.md -> architectual decision record
+│   │   └── <adr document name>.md -> architectural decision record
 │   └── references/
 │       ├── functions_and_classes.md -> description of how important functions and classes can be used
 │       └── publications.md -> references to publications of used bioinfo packages, data sources, etc.
@@ -101,7 +102,7 @@ The use of different packages for individual cases should be discussed, e.g. in 
 1. Any imports of python packages should follow and be sorted with `isort`. Also, add packages that are not installed yet to the `pyproject.toml`, section `[project]`, key `dependencies`.
 1. Create a logger below the import section like so: `logger = logging.getLogger(__name__)`.
 1. Functions should be named with snake_case. Starting with a capital letter indicates that the function is designed to be used outside of the module, e.g. `Public_function_name(...)`, while prefixing with `_` is for internal helper functions, e.g. `_internal_function(...)`. All input variables and output should be [typed](https://docs.python.org/3/library/typing.html). Include a short description (docstring) under the function definition line. Also provide docstrings/comments to describe individual sections of the function and for parts that are generally more complex.
-1. Classes should be named with [PascalCase](https://stringcase.org/cases/pascal/). The class should contain a description and a list over all attributes. It also needs a constructor method `__init__` and potentially a [`__eq__` method](#alternatives-for-assert-value1--value2) for testing. The same guidelines listed for functions should be applied to methods.
+1. Classes should be named with [PascalCase](https://stringcase.org/cases/pascal/). The class should contain a description and a list of all attributes. It also needs a constructor method `__init__` and potentially a [`__eq__` method](#alternatives-for-assert-value1--value2) for testing. The same guidelines listed for functions should be applied to methods.
 1. Import your subpackage to `src/tsoppy/cli.py` like so: `from tsoppy.<subpackage>.<module> import <class or function>`. Subsequently, connect your subpackage to a command like so:
 
     ```python
@@ -171,7 +172,7 @@ To avoid repetitive code, structure your tests in a way that you can have one te
 
 ### Alternatives for `assert value1 == value2`
 
-- `dataframe1.equals(dataframe2)`: If you are comparing two polars dataframes.
+- `polars.testing.assert_frame_equal(dataframe1, dataframe2)`: If you are comparing two polars dataframes.
 - `__eq__(self, other)`: For classes, we can define a method to enable the `==` comparison:
 
     ```python
@@ -181,7 +182,7 @@ To avoid repetitive code, structure your tests in a way that you can have one te
         if self.<attribute1> != other.<attribute1>:
             return False
         ...
-        return self.<attributeN> == other.<attributeN>:
+        return self.<attributeN> == other.<attributeN>
     ```
 
 ## Documentation
@@ -192,7 +193,7 @@ Provide documentation for the subcommand that you have developed by adding the s
 
 ## Running `tsoppy` cli
 
-`tsoppy` needs to be reinstalled everytime you make changes to the code base which you want to test:
+`tsoppy` needs to be reinstalled every time you make changes to the code base which you want to test:
 
 ```bash
 $ pip install .
@@ -205,3 +206,69 @@ $ tsoppy --help # help text for main command
 $ tsoppy version # return version string
 $ tsoppy <subcommand> --help # help text for sub command
 ```
+
+## Error handling and logging
+
+Each module creates a logger below the import section like so: `logger = logging.getLogger(__name__)`.
+
+Use `logger.<level>(...)` to record different events. Avoid using the `logging.<level>(...)` which would not record which module produced the message. Also avoid using `print()` to display errors.
+
+Detailed information on the logging module can be found in the [logging module documentation page](https://docs.python.org/3/library/logging.html).
+
+### Choose the appropriate level
+
+For each event choose between the following levels:
+- `logger.debug`: Detailed information used to diagnose a problem. Mainly used during development phase or to diagnose a problem in a specific run.
+- `logger.info`: Confirm that steps are completed or that modules are running as expected. Useful to use when you want to confirm that a step has successfully ended.
+- `logger.warning`: Indicate that some unexpected event happened but the module is still running as expected.
+- `logger.error`: Indicate that the current operation could not be completed due to a more serious problem (e.g.: missing input file).
+- `logger.critical`: Indicate that the program itself cannot continue (might not be useful to use in this code base).
+
+### Message content
+
+Try to be precise and name the error, sample ID, file path e.g.:
+
+```python
+logger.error(
+    f"Combined variant output TSV missing for {self.pair_id}: "
+    f"File {self.path} does not exist."
+)
+```
+
+When possible, state both the value and the expectation:
+
+```python
+logger.error(
+    f"Expected one data section in samplesheet {samplesheet_path} - got {len(data_sections)}."
+)
+```
+Always include an f-string variable when available.
+
+### Raise and catch error
+
+Choose the exception that describes the problem. Some possible exceptions:
+
+- `FileNotFoundError`: an expected input file is absent, may be recoverable by skipping the item
+- `ValueError`: a value of the expected type exists but the content is not acceptable.
+- `KeyError`: the structure of a file is wrong (missing section or column)
+
+Errors can be raised the following way:
+
+```python
+if not self.path.is_file():
+    logger.error(
+        f"Small variant genome VCF missing: File {self.path} does not exist."
+    )
+    raise FileNotFoundError
+```
+
+It is possible to catch an exception so the script does not fail. For example, if a CombinedVariantOutputTsv file is missing for a pair ID in the list the script needs to continue for other pair IDs:
+
+```python
+for pair_id in workflow_output.pair_id_list:
+    try:
+        cvo_files.append(CombinedVariantOutputTsv.create(workflow_output, pair_id))
+    except FileNotFoundError:
+        continue
+```
+

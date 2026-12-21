@@ -1,11 +1,18 @@
 # Stage 1: Builder
 FROM python:3.14-slim-trixie AS builder
+ARG VERSION
 
+# Install git
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git=1:2.47.3-0+deb13u1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && apt-get clean
+
+# Change to app dir and add mark as safe for git
 WORKDIR /usr/src/app
-
-# Copy pyproject.toml and source code
-COPY pyproject.toml ./
-COPY src/ ./src/
+RUN git clone https://github.com/InPreD/tsoppy.git . \
+    && git checkout $VERSION
 
 # Install build dependencies and build the package as a wheel
 RUN pip install --no-cache-dir --upgrade pip==26.2.1 \

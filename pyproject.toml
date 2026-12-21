@@ -13,6 +13,7 @@ dependencies = [
     "pyarrow>=18.0.0",
     "pyyaml>=6.0.3",
     "typer>=0.24.1",
+    "mako>=1.4.3",
 ]
 dynamic = ["version"]
 name = "tsoppy"
@@ -25,6 +26,7 @@ tsoppy = "tsoppy.cli:app"
 dev = ["isort==8.0.1", "pre-commit==4.7.0", "pytest==9.0.2", "ruff==0.15.6"]
 lint = ["ruff==0.15.6"]
 test = ["pytest==9.0.2", "pytest-emoji==0.2.0", "pytest-md==0.2.0"]
+check = ["ty>=1.1.0"]
 
 [tool.isort]
 profile = "black"
@@ -34,3 +36,6 @@ enabled = true
 template = "{tag}"
 dev_template = "{tag}"
 dirty_template = "{tag}"
+
+[tool.setuptools.package-data]
+"tsoppy.add_variant_summary" = ["header_template.txt"]
