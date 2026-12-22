@@ -11,6 +11,7 @@ from typing import Annotated
 import typer
 
 from tsoppy.add_variant_summary.main import Summarise_variant_output
+from tsoppy.create_cancan_tumor_tsv.main import Create_df
 from tsoppy.metric_plots.main import MetricPlots
 from tsoppy.metric_plots.plotting import Generate_qc_plots
 
@@ -81,7 +82,9 @@ def main(
     ] = None,
     nomenclature: Annotated[
         Path | None,
-        typer.Option("--nomenclature", help="Path to inpred nomenclature file."),
+        typer.Option(
+            "--nomenclature", help="Path to inpred nomenclature file.", exists=True
+        ),
     ] = None,
 ):
     """
@@ -95,6 +98,33 @@ def main(
 def version():
     """Print the version of tsoppy."""
     print(f"tsoppy version {app_version}")
+
+
+@app.command()
+def create_cancan_tumor_tsv(
+    ctx: typer.Context,
+    output_file: Annotated[
+        Path, typer.Option("--output-file", help="Path to the output file.")
+    ],
+    sample_id: Annotated[
+        str,
+        typer.Option(
+            "--sample-id",
+            help=("The sample ID for which to filter TMB traces."),
+        ),
+    ],
+    tso500_output: Annotated[
+        Path,
+        typer.Option(
+            "--tso500-output",
+            help="path to the directory containing TSO500 output.",
+            exists=True,
+        ),
+    ],
+):
+    """Create a TSV file for CANCAN tumor input."""
+    df = Create_df(sample_id, tso500_output, ctx.obj.config, ctx.obj.nomenclature)
+    df.write_csv(output_file, separator="\t")
 
 
 @app.command()

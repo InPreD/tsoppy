@@ -2,6 +2,26 @@
 
 ## Functions
 
+### `tsoppy.create_cancan_tumor_tsv.main.Create_df`
+
+Creates a DataFrame in the [CANCAN](https://github.com/inpred/CANCAN) tumor TSV format from TSO500 workflow output. The function filters the TMB trace variants to `Somatic` and `Germline_Proxi` statuses and selects and renames the relevant columns.
+
+#### Input
+
+1. `sample_id: str`: Sample identifier added to the tumor TSV as `tumor_id`.
+1. `tso500_output: pathlib.Path`: Path to the TSO500 workflow output directory.
+1. `config: pathlib.Path`: Path to the [`tso500_file_paths.yaml`](https://github.com/InPreD/reference/tree/main/illumina/tso500_file_paths).
+1. `nomenclature: pathlib.Path`: Path to the [InPreD sample id `nomenclature.yaml`](https://github.com/InPreD/reference/tree/main/InPreD/sample_id_nomenclature).
+
+#### Output
+
+1. `polars.DataFrame`: A CANCAN tumor TSV table.
+
+    ```tsv
+    tumor_id	gene	plot_id	chr	start	vaf	n-tot	germline
+    ...
+    ```
+
 ### `tsoppy.general.file_parser.Parse_section_tsv`
 
 The function parses a sectioned tsv file and returns potential headers and a dictionary containing the tables within the sections.
