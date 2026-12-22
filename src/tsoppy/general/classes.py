@@ -719,8 +719,7 @@ class TmbTraceTsv(WorkflowOutput):
         }
 
     def _extend_table(self):
-        """Create a two-column table with Variant ID and Illumina variant class from the TMB trace file."""
-        # Create a new column 'variant_ID' by concatenating Chromosome, Position, RefCall, and AltCall
+        """Extend the TMB TSV table with a Variant ID column comprising a concatenated string of the 'Chromosome', 'Position', 'RefCall', and 'AltCall' columns."""
         tmb_df = self.table.with_columns(
             (
                 polars.concat_str(["Chromosome", "Position", "RefCall"], separator=":")
