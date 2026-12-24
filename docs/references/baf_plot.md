@@ -1,13 +1,14 @@
 # BAF plot
 
-The `baf-plot` subcommand creates two variant allele fraction (BAF/VAF) plots for each DNA tumour sample of a TSO500 run (DRAGEN 2.6.2.4 or LocalApp ruo-2.2.0.12). Each point is a small variant classified by the TMB trace as assumed germline (`GL_DB`, `GL_P`) or somatic (`SOM`):
+The `baf-plot` subcommand creates two variant allele fraction (BAF/VAF) plots for each DNA tumour sample of a TSO500 run (DRAGEN 2.6.2.4 or LocalApp ruo-2.2.0.12) where each point represents a small variant classified by the TMB trace as germline (`GL_DB`, `GL_P`) or somatic (`SOM`):
 
-- **genomic**: variants at their cumulative genomic position, so chromosomes are drawn to scale.
-- **variant order**: variants evenly spaced in genomic order; each chromosome start and each variant gets its own x-coordinate, as in the TSOPPI [C3] plot.
+1. **genomic plot**: variants at their cumulative genomic position, so chromosomes are drawn to scale.
+1. **variant-order plot**: variants evenly spaced in genomic order; each chromosome start and each variant gets its own x-coordinate, as in the TSOPPI [C3] plot.
 
 ## Usage
 
-`--config` and `--nomenclature` are common options and must be given before the subcommand.
+> [!IMPORTANT]
+> `--config` and `--nomenclature` are common options and must be given before the subcommand.
 
 ```bash
 tsoppy --config config.yaml --nomenclature nomenclature.yaml \
@@ -20,14 +21,14 @@ tsoppy --config config.yaml --nomenclature nomenclature.yaml \
 | `--nomenclature` | Required (before subcommand) | InPreD nomenclature YAML |
 | `--input` | Required | TSO500 run root directory containing `Logs_Intermediates/` |
 | `--output` | Required | Output path without extension; missing folders are created |
-| `--sample-ids` | Optional | Comma-separated sample IDs; if not provided, all samples with `Sample_Type` `DNA` |
+| `--sample-ids` | Optional | Comma-separated list of sample IDs; if not provided, all samples with `Sample_Type` `DNA` are considered |
 | `--min-dp` | `50` | Exclude variants at sites with read depth below this value (≥ 0) |
-| `--genomic-position-classes` | `Germline_DB,Germline_Proxi,Somatic` | Comma-separated Illumina variant classes in the genomic plot |
+| `--genomic-position-classes` | `Germline_DB,Germline_Proxi,Somatic` | Comma-separated list of Illumina variant classes to be included in the genomic plot |
 | `--variant-order-classes` | `Germline_DB` | Comma-separated Illumina variant classes in the variant-order plot |
 | `--snv-only` | `false` | Plot SNVs only |
-| `--chromosomes` | `all` | `all` (chr1–22, X, Y), `autosomes` or `autosomes+X` |
-| `--format` | `png` | `png` or `svg` |
-| `--write-table` | `false` | Also write the plotted variants of each plot as TSV |
+| `--chromosomes` | `all` | Category of chromosomes to include (`all` (chr1–22, X, Y), `autosomes` or `autosomes+X`) |
+| `--format` | `png` | File format (`png` or `svg`) |
+| `--write-table` | `false` | Write the plotted variants of each plot to a TSV file |
 
 ## Flow
 
@@ -49,5 +50,5 @@ Samples are processed independently. A sample with a missing input file is logge
 
 ## Output
 
-- `<output>_<sample_id>_baf_plot-genomic.<format>` and `<output>_<sample_id>_baf_plot-variant_order.<format>`: the plots. Y-axis is the variant allele fraction (0–1, reference lines at 0, 0.5 and 1); red lines and labels mark chromosomes; somatic points are drawn on top.
-- `<output>_<sample_id>_baf_plot-<genomic|variant_order>.tsv` (with `--write-table`): the variants of each plot, one row per variant, with columns `variant_ID, chrom, pos, genome_pos, variant_order, variant_type, Illumina_variant_class, class_label, overlapping_genes, DP, AF`. `overlapping_genes` is comma-separated.
+- `<output>_<sample_id>_baf_plot-<genomic|variant_order>.<format>`: baf plots where the Y-axis is the variant allele fraction (0–1, reference lines at 0, 0.5 and 1), red lines and labels mark chromosomes and somatic points are drawn on top.
+- `<output>_<sample_id>_baf_plot-<genomic|variant_order>.tsv` (with `--write-table`): the variants of each plot, one row per variant, with columns `variant_ID, chrom, pos, genome_pos, variant_order, variant_type, Illumina_variant_class, class_label, overlapping_genes, DP, AF`. `overlapping_genes` is a comma-separated list.

@@ -20,7 +20,7 @@ CLASS_LABELS = {
 VARIANT_CLASSES = list(CLASS_LABELS)
 
 # Default classes per plot, as in the current report.
-DEFAULT_GENOMIC_POSITION_CLASSES = VARIANT_CLASSES
+DEFAULT_GENOMIC_POSITION_CLASSES = list(CLASS_LABELS)
 DEFAULT_VARIANT_ORDER_CLASSES = ["Germline_DB"]
 
 # Standard chromosomes (without "chr" prefix) in natural order, and selections.
@@ -72,20 +72,21 @@ Y_AXIS_TITLE = "Variant allele fraction"
 LEGEND_TITLE = "TSO500 class"
 
 # Point styling; legend order follows the key order. Colour-blind safe Okabe-Ito
-# colours, as in the TSOPPI report.
+# colours.
 CLASS_COLORS = {
-    "GL_DB": "#CC79A7",
-    "GL_P": "#009E73",
-    "SOM": "#000000",
+    "GL_DB": "#CC79A7", # dusky pink
+    "GL_P": "#009E73", # green
+    "SOM": "#000000", # black
 }
 POINT_ALPHA = 0.6
 POINT_SIZE = 2.5
 
 # Chromosome boundaries and labels.
-CHROM_COLOR = "#E00202"
+CHROM_COLOR = "#E00202" # red
 CHROM_LINE_SIZE = 0.4
 CHROM_LABEL_SIZE = 7
 CHROM_LABEL_Y = 1.07
+
 # Variant-order labels start at the chromosome border, tilted to overlap less.
 VARIANT_ORDER_LABEL_ANGLE = 45
 
@@ -93,9 +94,9 @@ VARIANT_ORDER_LABEL_ANGLE = 45
 Y_LIMITS = (0.0, 1.1)
 Y_BREAKS = [step / 10 for step in range(11)]
 REFERENCE_LINES_Y = [0.0, 0.5, 1.0]
-REFERENCE_LINE_COLOR = "#555555"
+REFERENCE_LINE_COLOR = "#555555" # dark grey
 REFERENCE_LINE_SIZE = 0.6
-GRID_LINE_COLOR = "#DDDDDD"
+GRID_LINE_COLOR = "#DDDDDD" # light grey
 
 # Output.
 PLOT_WIDTH = 16.0
@@ -121,7 +122,6 @@ def Generate_baf_plots(
     write_table: bool = False,
 ) -> list[Path]:
     """Create a genomic and a variant-order BAF plot (and optionally TSVs) per sample.
-
     Files are written as '<output_prefix>_<sample_id>_<plot name>.<ext>'; returns
     the written paths. sample_ids=None selects all DNA samples of the samplesheet.
     Option values are checked by the CLI.
@@ -192,7 +192,6 @@ def Generate_baf_plots(
     plotted = len(selected) - len(skipped)
     logger.info(
         f"BAF plots: {plotted} of {len(selected)} sample(s) plotted, "
-        f"{len(skipped)} skipped {skipped}."
     )
     if plotted == 0:
         logger.error(
@@ -230,7 +229,6 @@ def _load_sample(
     workflow_output: WorkflowOutput, sample_id: str
 ) -> tuple[pl.DataFrame, dict[str, int]]:
     """Return the merged small variant table and contig lengths of one sample.
-
     SmallVariantGenomeVcf.merge() consumes the VCF reader, so create() and merge()
     are called exactly once here, and contigs are read from the reader beforehand.
     """
@@ -250,7 +248,7 @@ def _load_sample(
         )
         merged = pl.DataFrame(schema=MERGED_SCHEMA)
 
-    logger.info(f"Loaded {merged.height} variant records for sample {sample_id}.")
+    logger.debug(f"Loaded {merged.height} variant records for sample {sample_id}.")
     return merged, contig_lengths
 
 
@@ -282,7 +280,6 @@ def _prepare_plot_table(
     snv_only: bool,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Filter the merged table and add plot positions and class label.
-
     genome_pos is the cumulative genomic position; variant_order is the x-coordinate
     of the variant-order plot. Returns the plot table and the variant-order
     chromosome borders (chrom, x).
@@ -319,7 +316,7 @@ def _prepare_plot_table(
             f"{layout.get_column('chrom').to_list()}."
         )
 
-    # As in the TSOPPI [C3] plot, chromosome starts and variants share one axis in
+    # Chromosome starts and variants share one axis in
     # genomic order, each taking the next 1-based coordinate. A start has no pos,
     # so it sorts before the variants of its chromosome.
     ordered = (

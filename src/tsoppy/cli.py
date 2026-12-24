@@ -407,7 +407,7 @@ def baf_plot(
             help="TSO500 run root directory containing 'Logs_Intermediates/'.",
         ),
     ],
-    output_prefix: Annotated[
+    output: Annotated[
         Path,
         typer.Option(
             "--output",
@@ -427,7 +427,7 @@ def baf_plot(
             parser=_parse_sample_ids,
             metavar="TEXT",
             help=(
-                "Comma-separated sample IDs to plot. If not provided, all DNA samples "
+                "Comma-separated list of sample IDs to plot. If not provided, all DNA samples "
                 "in the samplesheet are plotted."
             ),
         ),
@@ -448,7 +448,7 @@ def baf_plot(
             parser=_parse_variant_classes,
             metavar="TEXT",
             help=(
-                "Comma-separated Illumina variant classes in the genomic plot. "
+                "Comma-separated list of Illumina variant classes to be included in the genomic plot. "
                 f"Any of: {','.join(VARIANT_CLASSES)}."
             ),
         ),
@@ -461,7 +461,7 @@ def baf_plot(
             parser=_parse_variant_classes,
             metavar="TEXT",
             help=(
-                "Comma-separated Illumina variant classes in the variant-order plot. "
+                "Comma-separated list of Illumina variant classes to be included in the variant-order plot. "
                 f"Any of: {','.join(VARIANT_CLASSES)}."
             ),
         ),
@@ -479,13 +479,13 @@ def baf_plot(
     ] = ChromosomeSet.ALL,
     image_format: Annotated[
         ImageFormat,
-        typer.Option("--format", help="Image format of the plots."),
+        typer.Option("--format", help="Image format of the plots. (png or svg)"),
     ] = ImageFormat.PNG,
     write_table: Annotated[
         bool,
         typer.Option(
             "--write-table",
-            help="Also write the plotted variants of each plot as TSV.",
+            help="Write the plotted variants of each plot to TSV.",
         ),
     ] = False,
 ):
