@@ -3,7 +3,7 @@
 from contextlib import nullcontext
 from pytest import mark, raises
 import typer
-from tsoppy.cli import _parse_run_id_file, _parse_run_ids
+from tsoppy.cli import _parse_run_id_file, _parse_run_ids, _parse_sample_ids
 
 
 @mark.parametrize(
@@ -150,3 +150,29 @@ def test_parse_run_ids(inputs, exception, want):
 def test_parse_run_id_file(inputs, exception, want):
     with exception:
         assert _parse_run_id_file(inputs) == want
+
+
+@mark.parametrize(
+    "inputs, exception, want",
+    [
+        # Valid cases
+        # comma-separated sample IDs
+        ("sample1,sample2", nullcontext(), ["sample1", "sample2"]),
+        # duplicate sample IDs are removed
+        ("sample1,sample2,sample1", nullcontext(), ["sample1", "sample2"]),
+        # Invalid cases
+        # empty input
+        ("", raises(typer.BadParameter), []),
+        # spaces around sample IDs
+        (" sample1, sample2", raises(typer.BadParameter), []),
+        # whitespace-separated sample IDs
+        ("sample1 sample2", raises(typer.BadParameter), []),
+        # empty sample ID between commas
+        ("sample1,,sample2", raises(typer.BadParameter), []),
+        # trailing comma
+        ("sample1,", raises(typer.BadParameter), []),
+    ],
+)
+def test_parse_sample_ids(inputs, exception, want):
+    with exception:
+        assert _parse_sample_ids(inputs) == want

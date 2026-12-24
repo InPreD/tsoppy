@@ -53,6 +53,22 @@ The function parses a sectioned tsv file and returns potential headers and a dic
     }
     ```
 
+### `tsoppy.baf_plot.main.Generate_baf_plots`
+
+Creates two variant allele fraction (BAF/VAF) plots per DNA sample of a TSO500 run, one by genomic position and one by variant order, and optionally one TSV of the plotted variants per plot. See [`baf_plot.md`](baf_plot.md) for the options.
+
+#### Input
+
+1. `config_yaml: Path`, `inpred_nomenclature: Path`: tsoppy config and InPreD nomenclature YAML.
+1. `input_directory: Path`: TSO500 run root directory.
+1. `output_prefix: Path`: output path without extension.
+1. `sample_ids: list[str] | None`: samples to plot; `None` selects all DNA samples.
+1. Plot options: `min_dp`, `genomic_position_classes`, `variant_order_classes`, `snv_only`, `chromosomes`, `image_format`, `write_table`.
+
+#### Output
+
+1. `list[Path]`: paths of the written `<output_prefix>_<sample_id>_baf_plot-<genomic|variant_order>.<format>` and `.tsv` files.
+
 ## Classes
 
 ### `tsoppy.general.classes.WorkflowOutput`
