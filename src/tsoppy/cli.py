@@ -505,7 +505,7 @@ def baf_plot(
         config_yaml=common.config,
         inpred_nomenclature=common.nomenclature,
         input_directory=input_directory,
-        output_prefix=output_prefix,
+        output_prefix=output,
         sample_ids=sample_ids,  # ty: ignore[invalid-argument-type]
         min_dp=min_dp,
         genomic_position_classes=genomic_position_classes,  # ty: ignore[invalid-argument-type]

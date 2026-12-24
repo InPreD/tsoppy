@@ -74,15 +74,15 @@ LEGEND_TITLE = "TSO500 class"
 # Point styling; legend order follows the key order. Colour-blind safe Okabe-Ito
 # colours.
 CLASS_COLORS = {
-    "GL_DB": "#CC79A7", # dusky pink
-    "GL_P": "#009E73", # green
-    "SOM": "#000000", # black
+    "GL_DB": "#CC79A7",  # dusky pink
+    "GL_P": "#009E73",  # green
+    "SOM": "#000000",  # black
 }
 POINT_ALPHA = 0.6
 POINT_SIZE = 2.5
 
 # Chromosome boundaries and labels.
-CHROM_COLOR = "#E00202" # red
+CHROM_COLOR = "#E00202"  # red
 CHROM_LINE_SIZE = 0.4
 CHROM_LABEL_SIZE = 7
 CHROM_LABEL_Y = 1.07
@@ -94,9 +94,9 @@ VARIANT_ORDER_LABEL_ANGLE = 45
 Y_LIMITS = (0.0, 1.1)
 Y_BREAKS = [step / 10 for step in range(11)]
 REFERENCE_LINES_Y = [0.0, 0.5, 1.0]
-REFERENCE_LINE_COLOR = "#555555" # dark grey
+REFERENCE_LINE_COLOR = "#555555"  # dark grey
 REFERENCE_LINE_SIZE = 0.6
-GRID_LINE_COLOR = "#DDDDDD" # light grey
+GRID_LINE_COLOR = "#DDDDDD"  # light grey
 
 # Output.
 PLOT_WIDTH = 16.0
@@ -122,6 +122,7 @@ def Generate_baf_plots(
     write_table: bool = False,
 ) -> list[Path]:
     """Create a genomic and a variant-order BAF plot (and optionally TSVs) per sample.
+
     Files are written as '<output_prefix>_<sample_id>_<plot name>.<ext>'; returns
     the written paths. sample_ids=None selects all DNA samples of the samplesheet.
     Option values are checked by the CLI.
@@ -131,13 +132,11 @@ def Generate_baf_plots(
 
     # Each sample is processed independently; a missing input file skips that sample.
     written: list[Path] = []
-    skipped: list[str] = []
     for sample_id in selected:
         try:
             merged, contig_lengths = _load_sample(workflow_output, sample_id)
         except FileNotFoundError:
             logger.error(f"Skipping BAF plot for sample {sample_id}: input missing.")
-            skipped.append(sample_id)
             continue
 
         layout = _chromosome_layout(contig_lengths, chromosomes)
@@ -189,11 +188,7 @@ def Generate_baf_plots(
                 )
             )
 
-    plotted = len(selected) - len(skipped)
-    logger.info(
-        f"BAF plots: {plotted} of {len(selected)} sample(s) plotted, "
-    )
-    if plotted == 0:
+    if not written:
         logger.error(
             f"No BAF plot could be created for any of the samples {selected} "
             f"in {input_directory}."
@@ -229,6 +224,7 @@ def _load_sample(
     workflow_output: WorkflowOutput, sample_id: str
 ) -> tuple[pl.DataFrame, dict[str, int]]:
     """Return the merged small variant table and contig lengths of one sample.
+
     SmallVariantGenomeVcf.merge() consumes the VCF reader, so create() and merge()
     are called exactly once here, and contigs are read from the reader beforehand.
     """
@@ -280,6 +276,7 @@ def _prepare_plot_table(
     snv_only: bool,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Filter the merged table and add plot positions and class label.
+
     genome_pos is the cumulative genomic position; variant_order is the x-coordinate
     of the variant-order plot. Returns the plot table and the variant-order
     chromosome borders (chrom, x).
